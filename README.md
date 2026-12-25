@@ -4,7 +4,7 @@ A production-oriented WordPress platform for Persian-language psychology and rel
 
 > **Brand placeholder:** the default brand name «آرام‌نگار» and its tagline are configurable placeholders. Replace them, the contact details, the legal copy and the sample assessments with your approved business and clinical content before launch.
 >
-> **Accuracy about verification:** the code in this repository was authored without a PHP/MySQL runtime or ZIP utility in the authoring environment. PHP lint, PHPUnit, browser end-to-end tests and ZIP creation are automated in GitHub Actions (`bin/build-zips.sh`, `.github/workflows/ci.yml`). See [PROJECT_STATUS.md](PROJECT_STATUS.md) for what is implemented in source versus what still needs to be executed on a host or in CI.
+> **Verification:** every push runs GitHub Actions (`.github/workflows/ci.yml`): PHP 8.1–8.3 lint, JS and shell syntax checks, the WordPress 7.2 PHPUnit suite, WordPress + WooCommerce API integration and privacy-capability checks, 39 Playwright browser E2E tests on WordPress 7.2 + WooCommerce 11.4.1 + PHP 8.2 + MySQL 8, and ZIP packaging. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the latest results and the steps that still need a staging host.
 
 ## What is included
 
@@ -14,8 +14,8 @@ A production-oriented WordPress platform for Persian-language psychology and rel
 | Assessments plugin | `plugins/psychology-assessments/` | Assessment builder, immutable versions, step-by-step sessions, autosave, scoring engine, privacy export/erasure, audit log, demo installer, secure package delivery |
 | Reports plugin | `plugins/psychology-reports/` | Rule-based report engine, charts, print/PDF view, clinician preview with audit logging, global report settings |
 | Couples plugin | `plugins/psychology-couples/` | Encrypted single-use invitations, acceptance + consent, partner assessment, combined report, revocation/withdrawal, admin review |
-| Tests | `tests/` | PHPUnit tests for scoring, Jalali conversion, encryption and couples report rules |
-| Packaging & CI | `bin/`, `.github/workflows/ci.yml` | PHP/JS lint, WordPress PHPUnit job, installable ZIP build + checksums |
+| Tests | `tests/` | PHPUnit tests for scoring, Jalali conversion, encryption, couples report rules and redirect targets; integration, privacy and Playwright E2E suites |
+| Packaging & CI | `bin/`, `.github/workflows/ci.yml`, `docker-compose.yml` | PHP/JS lint, WordPress 7.2 PHPUnit, WordPress + WooCommerce integration/E2E checks, installable ZIP build + checksums, Docker Compose staging preview |
 | Docs | `docs/` | Setup, deployment, administration, testing, security/privacy, architecture, schema, page map, demo content |
 
 ## Core capabilities
@@ -34,8 +34,8 @@ A production-oriented WordPress platform for Persian-language psychology and rel
 
 ## Requirements
 
-- WordPress 6.4+ (tested target: 6.7+), PHP 8.1+, MySQL 5.7+ / MariaDB 10.4+
-- WooCommerce (for the store and package viewer)
+- WordPress 6.4+ (CI-verified on WordPress 7.2 with WooCommerce 11.4.1), PHP 8.1+ (CI lints 8.1–8.3 and runs the test stack on 8.2), MySQL 5.7+ / MariaDB 10.4+ (CI uses MySQL 8)
+- WooCommerce (for the store and package viewer; CI-tested with 11.4.1)
 - OpenSSL with AES-256-GCM in PHP (standard on modern hosts)
 - HTTPS, working `wp_mail`/SMTP for registration, password reset, privacy requests and the contact form
 - Apache (`mod_rewrite`, `.htaccess`) or Nginx with equivalent rules
@@ -87,7 +87,9 @@ composer install
 WP_TESTS_DB_NAME=wordpress_test WP_TESTS_DB_USER=root WP_TESTS_DB_PASS=root WP_TESTS_DB_HOST=127.0.0.1 vendor/bin/phpunit
 ```
 
-Integration checks and Playwright browser tests run in the CI `integration` job against WordPress 7.2 + WooCommerce 11.4.1 + PHP 8.2 + MySQL 8. The same stack can be started locally with `docker compose up --build` to preview the platform and run the browser tests. See [docs/testing.md](docs/testing.md) for details.
+Integration checks and Playwright browser tests run in the CI `integration` job against WordPress 7.2 + WooCommerce 11.4.1 + PHP 8.2 + MySQL 8. That job provisions the site with `tests/bin/setup-wordpress.sh`, seeds fixtures, runs the API integration and privacy-capability checks, serves the site with `tests/bin/serve-wordpress.sh` and runs the 39 browser tests in `tests/e2e/`. The same stack can be started locally with `docker compose up --build` to preview the platform and run the browser tests. See [docs/testing.md](docs/testing.md) for details.
+
+GitHub Actions jobs: `lint` (PHP 8.1/8.2/8.3, shell, JS), `unit` (PHPUnit), `diagnose` (WordPress runtime smoke), `integration` (API checks + Playwright E2E) and `package` (four ZIPs + `SHA256SUMS.txt`). Downloadable artifacts: `psychology-platform-zips` (theme + three plugins + checksums) and `e2e-artifacts` (screenshots, Playwright report, logs).
 
 ## Clinical-content rule
 

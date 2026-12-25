@@ -63,7 +63,7 @@ What these checks cover:
 - `tests/e2e/05-roles-privacy.spec.js`: privacy export request email, administrator vs privacy officer vs clinician admin access, raw-answer view audit logging, retention settings screen.
 - `tests/e2e/90-screenshots.spec.js`: desktop/mobile screenshots saved to `tests/e2e/screenshots/` and uploaded as CI artifacts.
 
-Test-only helpers (not part of the plugins): `tests/bin/router.php` emulates the web-server rules (including 403 for `wp-content/uploads/psy-private/`), `tests/bin/mu-plugins/psy-test-harness.php` captures mail to `/tmp/psy-mails.log` and makes COD orders `processing` immediately, `tests/bin/seed-test-fixtures.php` creates fixture users/data and writes `/tmp/psy-fixtures.json`.
+Test-only helpers (not part of the plugins): `tests/bin/serve-wordpress.sh` runs PHP's built-in server under a small supervisor, `tests/bin/router.php` emulates the web-server rules (including 403 for `wp-content/uploads/psy-private/`), `tests/bin/mu-plugins/psy-test-harness.php` captures mail to `/tmp/psy-mails.log` and makes COD orders `processing` immediately, `tests/bin/seed-test-fixtures.php` creates fixture users/data and writes `/tmp/psy-fixtures.json`.
 
 ### WordPress + WooCommerce preview with Docker Compose
 
@@ -91,6 +91,7 @@ This preview uses the same test mail harness (no real email is sent) and the dem
 | `tests/JalaliTest.php` | Gregorian→Jalali boundary dates (Nowruz/leap years) and mid-year conversions |
 | `tests/EncryptionTest.php` | AES-256-GCM roundtrip with Persian text, wrong-context failure, tamper failure, token format/uniqueness/hash determinism |
 | `tests/CouplesReportEngineTest.php` | Combined report rules: shared/different dimensions, `a_higher`/`b_higher` text selection, configured sections/exercises, absence of any compatibility-score field |
+| `tests/RedirectTargetTest.php` | Safe redirect targets: empty target fallback, internal URLs with query strings preserved, encoded targets decoded, external hosts rejected |
 
 ### Not covered by automated tests (must be verified manually/staging)
 

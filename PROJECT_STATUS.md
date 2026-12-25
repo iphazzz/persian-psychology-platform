@@ -5,19 +5,22 @@
 
 ## Verification status
 
-This codebase was authored in an environment without a PHP/MySQL runtime, shell, or ZIP utility. The following are **implemented in source** and still need to be **executed and verified** on a host or in CI:
+Automated checks run in GitHub Actions (`.github/workflows/ci.yml`) against WordPress 7.2 + WooCommerce 11.4.1 + PHP 8.2 + MySQL 8. Status on `main`:
 
 | Check | Status | Where |
 |---|---|---|
-| PHP syntax lint (8.1–8.3) | Not yet executed here | CI `lint` job / `find ... php -l` |
-| In-browser structural parsing during authoring | Partial (selected templates/snippets only; not a substitute for `php -l`) | — |
-| JavaScript syntax check | Not yet executed here | CI `lint` job / `node --check` |
-| PHPUnit unit tests | Written, not yet executed here | `tests/`, CI `test` job, `docs/testing.md` |
-| WordPress runtime activation / smoke test | Not yet executed here | Host staging site |
-| Browser end-to-end flows | Not yet executed here | Manual checklist in `docs/testing.md` |
-| Installable ZIP archives | Build scripts written; no ZIPs pre-built in this repo | `bin/build-zips.sh`, `bin/package.php`, CI `package` job |
+| PHP syntax lint (8.1, 8.2, 8.3) | Pass | CI `lint` jobs |
+| JavaScript (`node --check`) and shell (`bash -n`) syntax | Pass | CI `lint` jobs |
+| PHPUnit unit tests (scoring, Jalali conversion, encryption/tokens, couples report rules, redirect targets) | Pass | CI `unit` job (`composer install`, `vendor/bin/phpunit`) |
+| WordPress + WooCommerce provisioning, theme/plugin activation, demo content seeder | Pass | CI `diagnose` and `integration` jobs (`tests/bin/setup-wordpress.sh`) |
+| API-level integration checks (13 tables, demo content, encrypted answers, scoring/report, couples workflow, retention cleanup) | Pass | CI `integration` job (`tests/bin/integration-checks.php`) |
+| Capability-gated privacy export/erase checks | Pass | CI `integration` job (`tests/bin/privacy-checks.php`) |
+| Playwright browser E2E — 39 tests: public routes/RTL/SEO, registration, assessment autosave/resume/report/print, couples invitation/shared report/withdrawal, password reset, profile/contact, WooCommerce checkout, package viewer, secure PDF streaming, order access control, role/privacy screens, screenshots | Pass (39/39) | CI `integration` job, artifact `e2e-artifacts` |
+| Installable ZIP archives + `SHA256SUMS.txt` | Pass | CI `package` job, artifact `psychology-platform-zips` |
+| Docker Compose staging preview | Configuration provided; not executed in CI — start locally with `docker compose up --build` | `docker-compose.yml`, `docker/`, `docs/deployment.md` |
+| Manual staging QA (real SMTP deliverability, real payment gateway, Nginx private-directory rule, screen-reader and print QA, clinical content review) | Pending — checklist in `docs/testing.md` | Staging host |
 
-Do not treat any feature below as runtime-verified until those checks have passed on your host/CI.
+Automated checks above pass in CI; items under "Pending / requires environment or manual work" still need a staging host or human review before launch.
 
 ## Implemented in source
 
@@ -88,15 +91,14 @@ Do not treat any feature below as runtime-verified until those checks have passe
 
 ## Pending / requires environment or manual work
 
-1. Run PHP lint, JS syntax checks, PHPUnit and the CI workflow; fix anything reported.
-2. Activate on a staging WordPress + WooCommerce site and run through the manual QA checklist.
-3. Install Persian language packs for WordPress and WooCommerce; verify all Woo/account/email strings are Persian on your actual versions.
-4. Configure SMTP and test all emails (registration, password reset, privacy confirmation, contact form).
-5. Configure a real payment gateway and run a test purchase; verify package access, secure media streaming and order history.
-6. Verify Nginx private-directory deny rule if not using Apache; upload real private media/PDF files.
-7. Have a qualified psychology professional review/replace demo assessments, scoring and interpretations; enter the approver name and mark non-demo assessments approved before using them outside demonstration.
-8. Replace placeholder legal/privacy text, brand name, contact details, product images, sample packages and site identity.
-9. Build the ZIPs (`bash bin/build-zips.sh` or CI artifacts) and deploy to staging first. No production deployment was performed.
+1. Activate on a separate staging WordPress + WooCommerce host (or `docker compose up --build`) and run through the manual QA checklist in `docs/testing.md`.
+2. Verify all WooCommerce/account/email strings are Persian with the official Persian language packs on the exact versions you deploy.
+3. Configure SMTP and test all emails (registration, password reset, privacy confirmation, contact form).
+4. Configure a real payment gateway and run a test purchase; verify package access, secure media streaming and order history.
+5. Verify the Nginx private-directory deny rule if not using Apache; upload real private media/PDF files.
+6. Have a qualified psychology professional review/replace demo assessments, scoring and interpretations; enter the approver name and mark non-demo assessments approved before using them outside demonstration.
+7. Replace placeholder legal/privacy text, brand name, contact details, product images, sample packages and site identity.
+8. Download the four ZIP archives + `SHA256SUMS.txt` from the `psychology-platform-zips` artifact of the latest successful CI run and deploy to staging first. No production deployment was performed.
 
 ## Known limitations and deliberate choices
 
@@ -123,7 +125,6 @@ Do not treat any feature below as runtime-verified until those checks have passe
 
 ## Recommended next steps
 
-1. Push the repository to GitHub and let the CI workflow run; review lint/test/package results.
-2. Deploy to staging, run the QA checklist, then replace demo content with approved content.
-3. Add real product images, private files, email/SMTP and payment gateway configuration.
-4. Conduct a security review of the hosting configuration (HTTPS, headers, backups, least-privilege DB user, private directory deny rule).
+1. Download the ZIP artifacts from the latest CI run and deploy to a staging host (or run the Docker Compose preview); run the QA checklist in `docs/testing.md`.
+2. Replace demo content with approved content and configure SMTP, payment gateway, product images and private files.
+3. Conduct a security review of the hosting configuration (HTTPS, headers, backups, least-privilege DB user, private directory deny rule).
