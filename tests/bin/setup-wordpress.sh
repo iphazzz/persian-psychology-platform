@@ -133,11 +133,23 @@ if [ "$active_theme" != "psychology-platform" ]; then
   exit 1
 fi
 log "Active theme: ${active_theme}"
-plug_out="$(wp plugin activate psychology-assessments psychology-reports psychology-couples 2>&1 || true)"
-log "Plugin activation: ${plug_out}"
+for slug in psychology-assessments psychology-reports psychology-couples; do
+  set +e
+  plug_out="$(wp plugin activate "$slug" 2>&1)"
+  plug_code=$?
+  set -e
+  plug_active="no"
+  if wp plugin is-active "$slug" >/dev/null 2>&1; then
+    plug_active="yes"
+  fi
+  log "Activate ${slug}: exit=${plug_code} active=${plug_active} output=${plug_out}"
+done
 if ! wp plugin is-active psychology-assessments >/dev/null 2>&1; then
   echo "psychology-assessments is not active after activation." >&2
   wp plugin list --fields=name,status >&2 || true
+  echo "Active theme now: $(wp eval 'echo get_stylesheet();' 2>&1 | tr -d '\r\n' || true)" >&2
+  echo "WordPress debug.log tail:" >&2
+  tail -n 40 "$WP_DIR/wp-content/debug.log" 2>/dev/null >&2 || true
   exit 1
 fi
 
