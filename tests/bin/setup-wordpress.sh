@@ -134,15 +134,21 @@ if [ "$active_theme" != "psychology-platform" ]; then
 fi
 log "Active theme: ${active_theme}"
 for slug in psychology-assessments psychology-reports psychology-couples; do
-  set +e
-  plug_out="$(wp plugin activate "$slug" 2>&1)"
-  plug_code=$?
-  set -e
-  plug_active="no"
-  if wp plugin is-active "$slug" >/dev/null 2>&1; then
-    plug_active="yes"
-  fi
-  log "Activate ${slug}: exit=${plug_code} active=${plug_active} output=${plug_out}"
+  for attempt in 1 2 3; do
+    set +e
+    plug_out="$(wp plugin activate "$slug" 2>&1)"
+    plug_code=$?
+    set -e
+    plug_active="no"
+    if wp plugin is-active "$slug" >/dev/null 2>&1; then
+      plug_active="yes"
+    fi
+    log "Activate ${slug} (attempt ${attempt}): exit=${plug_code} active=${plug_active} output=${plug_out}"
+    if [ "$plug_active" = "yes" ]; then
+      break
+    fi
+    sleep 1
+  done
 done
 if ! wp plugin is-active psychology-assessments >/dev/null 2>&1; then
   echo "psychology-assessments is not active after activation." >&2
@@ -150,18 +156,15 @@ if ! wp plugin is-active psychology-assessments >/dev/null 2>&1; then
   echo "Active theme now: $(wp eval 'echo get_stylesheet();' 2>&1 | tr -d '\r\n' || true)" >&2
   echo "--- Probe A: active_plugins option ---" >&2
   wp option get active_plugins --format=json >&2 || echo "(option read failed)" >&2
-  echo "--- Probe B: activation steps in isolation (plugin inactive) ---" >&2
   set +e
+  echo "--- Probe B: activation steps with markers (plugin inactive) ---" >&2
   steps="$(wp eval 'echo "start" . PHP_EOL; require_once WP_PLUGIN_DIR . "/psychology-assessments/psychology-assessments.php"; echo "loaded" . PHP_EOL; PSY_Install::activate(); echo "activated" . PHP_EOL;' 2>&1)"
-  echo "exit=$? output=${steps}" >&2
-  echo "--- Probe C: wp plugin activate --debug ---" >&2
-  dbg="$(php "$WP_CLI_PHAR" --path="$WP_DIR" --allow-root plugin activate psychology-assessments --debug 2>&1)"
-  echo "exit=$? output=${dbg}" >&2
-  echo "--- Probe D: activate_plugin() direct call ---" >&2
+  echo "steps_exit=$? output=${steps}" >&2
+  echo "--- Probe C: direct activate_plugin() call ---" >&2
   direct="$(wp eval 'require_once ABSPATH . "wp-admin/includes/plugin.php"; echo "before=" . json_encode(get_option("active_plugins")) . PHP_EOL; $r = activate_plugin("psychology-assessments/psychology-assessments.php"); echo "result=" . (is_wp_error($r) ? $r->get_error_code() . ":" . $r->get_error_message() : var_export($r, true)) . PHP_EOL; echo "after=" . json_encode(get_option("active_plugins")) . PHP_EOL;' 2>&1)"
-  echo "exit=$? output=${direct}" >&2
+  echo "direct_exit=$? output=${direct}" >&2
   set -e
-  echo "--- Probe E: debug.log ---" >&2
+  echo "--- Probe D: debug.log ---" >&2
   if [ -f "$WP_DIR/wp-content/debug.log" ]; then
     cat "$WP_DIR/wp-content/debug.log" >&2
   else
