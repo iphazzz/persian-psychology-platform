@@ -44,6 +44,19 @@ docker compose up --build
 
 Run `docker compose down` to stop; add `-v` to remove the WordPress/database volumes and start clean.
 
+## 2.2 Temporary online staging preview (GitHub Actions + Cloudflare quick tunnel)
+
+When a local Docker host is not available (for example from a phone), `.github/workflows/staging-preview.yml` provisions the same stack on an `ubuntu-latest` GitHub Actions runner and publishes it at a temporary `https://<random>.trycloudflare.com` URL:
+
+- Trigger it from **Actions → Temporary staging preview → Run workflow**, or by pushing a change to the workflow file itself.
+- The workflow downloads WordPress 7.2 and WooCommerce 11.4.1, activates the theme and the three plugins, runs `PSY_Demo_Seeder::run()` (clearly labelled fictional sample content), enables registration, disables search indexing (`blog_public=0`, `X-Robots-Tag: noindex`, `robots.txt` disallow) and protects every URL with Apache HTTP Basic Auth.
+- A staging-only mu-plugin (`tests/bin/mu-plugins/psy-staging-preview.php`) adds a Persian "temporary staging preview / fictional data" banner on every page and in wp-admin, plus a `noindex` fallback header. Cash on delivery is the only payment method and is labelled as a test method; the CI test harness (`tests/bin/mu-plugins/psy-test-harness.php`) marks COD orders `processing` immediately and captures all outgoing mail to `/tmp/psy-mails.log` instead of sending it.
+- The job stays online for up to 345 minutes (job timeout 355 minutes) and then exits; the tunnel, database and all uploaded/test data disappear with the runner. GitHub-hosted jobs have a hard 6-hour limit, so this is a preview, not a durable staging host. It consumes GitHub Actions minutes from the repository's monthly allowance.
+- Before publishing anything, `tests/bin/verify-staging.sh` checks the public URL end to end: Basic Auth 401 without credentials, Persian RTL pages, sample labels, 404, robots/`noindex`, REST index, denied private uploads directory, wp-admin protection, and real login as both the administrator and the temporary test user.
+- Runtime values (preview URL, Basic Auth and WordPress credentials, expiry time) are generated on the runner and relayed through a random `ntfy.sh` topic; a one-time Password Pusher link is created when available. Credentials never live in the repository. Do not put real personal or clinical data into the preview, and do not treat it as production.
+
+For a longer-lived staging site (custom domain, real SMTP, persistent database, real payment gateway sandbox), deploy the four ZIP artifacts to a regular WordPress host as described in the rest of this guide.
+
 ## 3. Recommended `wp-config.php` settings
 
 Set these in the hosting environment, never in the repository:

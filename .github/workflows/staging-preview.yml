@@ -1,0 +1,285 @@
+name: Temporary staging preview
+
+# Provisions the full platform on a GitHub-hosted runner and exposes it through
+# a Cloudflare quick tunnel protected by HTTP Basic Auth. The job stays online
+# for PREVIEW_MINUTES and then shuts down; all data is discarded with the runner.
+# Runtime details (url, credentials, expiry) are relayed on an ntfy.sh topic.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/staging-preview.yml'
+
+concurrency:
+  group: staging-preview
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  staging:
+    name: Deploy temporary staging preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: wordpress
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    env:
+      WP_DIR: /tmp/wordpress
+      WP_VERSION: '7.2'
+      WOO_VERSION: '11.4.1'
+      DB_NAME: wordpress
+      DB_USER: root
+      DB_PASS: root
+      DB_HOST: 127.0.0.1
+      WP_ADMIN_USER: stagingadmin
+      WP_ADMIN_EMAIL: admin@example.test
+      TEST_USER: previewuser
+      BASIC_USER: staging
+      NTFY_TOPIC: psy-aramnegar-stage-9c4e7a1b6d2f8e35
+      PREVIEW_MINUTES: '345'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, intl, openssl, mysqli, pdo_mysql, zip, gd, curl, xml, dom, simplexml, bcmath, exif, fileinfo
+          coverage: none
+
+      - name: Start Cloudflare quick tunnel and generate staging credentials
+        run: |
+          set -euo pipefail
+          job_start="$(date +%s)"
+          echo "JOB_START=${job_start}" >> "$GITHUB_ENV"
+
+          curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors \
+            -o /tmp/cloudflared \
+            https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+          chmod +x /tmp/cloudflared
+          nohup /tmp/cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8080 --logfile /tmp/cloudflared.log \
+            >/tmp/cloudflared-stdout.log 2>&1 &
+
+          tunnel_url=""
+          for _ in $(seq 1 60); do
+            tunnel_url="$(grep -hoE 'https://[a-z0-9-]+\.trycloudflare\.com' /tmp/cloudflared.log /tmp/cloudflared-stdout.log 2>/dev/null | head -n 1 || true)"
+            if [ -n "$tunnel_url" ]; then
+              break
+            fi
+            sleep 2
+          done
+          if [ -z "$tunnel_url" ]; then
+            echo "cloudflared did not report a quick tunnel URL." >&2
+            cat /tmp/cloudflared.log 2>/dev/null || true
+            cat /tmp/cloudflared-stdout.log 2>/dev/null || true
+            exit 1
+          fi
+          echo "Tunnel URL: ${tunnel_url}"
+
+          admin_pass="Stg-$(openssl rand -hex 12)"
+          test_pass="Test-$(openssl rand -hex 10)"
+          basic_pass="$(openssl rand -hex 12)"
+          echo "::add-mask::${admin_pass}"
+          echo "::add-mask::${test_pass}"
+          echo "::add-mask::${basic_pass}"
+
+          expires_epoch=$(( job_start + PREVIEW_MINUTES * 60 ))
+          expires_utc="$(date -u -d "@${expires_epoch}" '+%Y-%m-%d %H:%M UTC')"
+          expires_tehran="$(TZ=Asia/Tehran date -d "@${expires_epoch}" '+%Y-%m-%d %H:%M')"
+
+          {
+            echo "TUNNEL_URL=${tunnel_url}"
+            echo "ADMIN_PASS=${admin_pass}"
+            echo "TEST_PASS=${test_pass}"
+            echo "BASIC_PASS=${basic_pass}"
+            echo "EXPIRES_UTC=${expires_utc}"
+            echo "EXPIRES_TEHRAN=${expires_tehran}"
+          } >> "$GITHUB_ENV"
+
+      - name: Provision WordPress, WooCommerce, theme, plugins and demo content
+        run: |
+          set -euo pipefail
+          WP_URL="${TUNNEL_URL}" \
+          WP_ADMIN_USER="${WP_ADMIN_USER}" \
+          WP_ADMIN_EMAIL="${WP_ADMIN_EMAIL}" \
+          WP_ADMIN_PASS="${ADMIN_PASS}" \
+          bash tests/bin/setup-wordpress.sh
+
+      - name: Configure staging protection, test account and staging notice
+        run: |
+          set -euo pipefail
+          wpcli() { php /tmp/wp-cli.phar --path=/tmp/wordpress --allow-root "$@"; }
+
+          wpcli option update blog_public 0 >/dev/null
+          wpcli option update users_can_register 1 >/dev/null
+          wpcli config set WP_ENVIRONMENT_TYPE staging >/dev/null
+          wpcli config set DISALLOW_FILE_EDIT true --raw >/dev/null
+          wpcli config set WP_DEBUG_DISPLAY false --raw >/dev/null
+
+          wpcli user create "${TEST_USER}" "${TEST_USER}@example.test" \
+            --role=subscriber \
+            --user_pass="${TEST_PASS}" \
+            --display_name="کاربر آزمایشی" \
+            --first_name="کاربر" \
+            --last_name="آزمایشی" \
+            --porcelain >/dev/null 2>&1 || true
+          wpcli user get "${TEST_USER}" --field=user_login >/dev/null
+
+          wpcli eval '
+            $admin = get_user_by("login", getenv("WP_ADMIN_USER"));
+            if ($admin) {
+              wp_update_user(array("ID" => $admin->ID, "display_name" => "مدیر آزمایشی"));
+            }
+          ' >/dev/null
+
+          mkdir -p /tmp/wordpress/wp-content/mu-plugins
+          cp tests/bin/mu-plugins/psy-staging-preview.php /tmp/wordpress/wp-content/mu-plugins/psy-staging-preview.php
+          chmod 644 /tmp/wordpress/wp-content/mu-plugins/psy-staging-preview.php
+
+          basic_hash="$(openssl passwd -apr1 "${BASIC_PASS}")"
+          printf '%s:%s\n' "${BASIC_USER}" "${basic_hash}" > /tmp/psy-staging.htpasswd
+          sudo chown www-data:www-data /tmp/psy-staging.htpasswd
+          sudo chmod 640 /tmp/psy-staging.htpasswd
+
+          if [ ! -f /tmp/wordpress/.htaccess ]; then
+            cat > /tmp/wordpress/.htaccess <<'HTACCESS'
+          # BEGIN WordPress
+          <IfModule mod_rewrite.c>
+          RewriteEngine On
+          RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+          RewriteBase /
+          RewriteRule ^index\.php$ - [L]
+          RewriteCond %{REQUEST_FILENAME} !-f
+          RewriteCond %{REQUEST_FILENAME} !-d
+          RewriteRule . /index.php [L]
+          </IfModule>
+          # END WordPress
+          HTACCESS
+          fi
+          cat > /tmp/staging-htaccess.conf <<'HTACCESS'
+          # BEGIN Staging Preview Protection
+          AuthType Basic
+          AuthName "Aramnegar Staging Preview"
+          AuthUserFile /tmp/psy-staging.htpasswd
+          Require valid-user
+          <IfModule mod_headers.c>
+              Header always set X-Robots-Tag "noindex, nofollow, noarchive, nosnippet"
+          </IfModule>
+          # END Staging Preview Protection
+          HTACCESS
+          cat /tmp/staging-htaccess.conf /tmp/wordpress/.htaccess > /tmp/wordpress/.htaccess.new
+          mv /tmp/wordpress/.htaccess.new /tmp/wordpress/.htaccess
+          chmod 644 /tmp/wordpress/.htaccess
+
+          wpcli cache flush >/dev/null 2>&1 || true
+
+      - name: Serve the staging site with Apache
+        run: |
+          set -euo pipefail
+          bash "$GITHUB_WORKSPACE/tests/bin/serve-apache.sh" /tmp/wordpress 8080
+          pgrep -x apache2 >/dev/null || { echo "Apache is not running" >&2; cat /tmp/apache-start.log >&2 || true; exit 1; }
+          pgrep -f '/tmp/cloudflared tunnel' >/dev/null || { echo "cloudflared is not running" >&2; cat /tmp/cloudflared.log >&2 || true; exit 1; }
+
+      - name: Verify the public preview end to end
+        run: bash tests/bin/verify-staging.sh
+
+      - name: Publish preview details and one-time credential link
+        run: |
+          set -euo pipefail
+          msg_file=/tmp/staging-message.txt
+          {
+            printf 'Aramnegar temporary staging preview\n'
+            printf '==================================\n'
+            printf 'Preview URL: %s\n' "${TUNNEL_URL}"
+            printf 'Expires: %s (%s Tehran time)\n\n' "${EXPIRES_UTC}" "${EXPIRES_TEHRAN}"
+            printf 'Browser Basic Auth prompt (required before the site loads):\n'
+            printf '  Username: %s\n' "${BASIC_USER}"
+            printf '  Password: %s\n\n' "${BASIC_PASS}"
+            printf 'WordPress administrator:\n'
+            printf '  Login page: %s/wp-login.php\n' "${TUNNEL_URL}"
+            printf '  Username: %s\n' "${WP_ADMIN_USER}"
+            printf '  Password: %s\n' "${ADMIN_PASS}"
+            printf '  Email: %s\n\n' "${WP_ADMIN_EMAIL}"
+            printf 'Temporary test user (subscriber):\n'
+            printf '  Login page: %s/login/\n' "${TUNNEL_URL}"
+            printf '  Username: %s\n' "${TEST_USER}"
+            printf '  Password: %s\n\n' "${TEST_PASS}"
+            printf 'Notes: fictional sample content only; no real payment gateway (COD is a test method); no real emails are delivered.\n'
+          } > "$msg_file"
+
+          pwp_link=""
+          pwp_response="$(curl -sS --max-time 30 -X POST https://pwpush.com/p.json \
+            --data-urlencode "password[payload]@${msg_file}" \
+            --data-urlencode "password[expire_after_days]=1" \
+            --data-urlencode "password[expire_after_views]=10" \
+            --data-urlencode "password[note]=Aramnegar temporary staging credentials" || true)"
+          pwp_token="$(printf '%s' "${pwp_response}" | php -r '$d = json_decode(stream_get_contents(STDIN), true); echo is_array($d) ? (string) ($d["url_token"] ?? "") : "";' 2>/dev/null || true)"
+          if [ -n "$pwp_token" ]; then
+            pwp_link="https://pwpush.com/p/${pwp_token}"
+            printf '\nOne-time credential link (10 views, 24h): %s\n' "$pwp_link" >> "$msg_file"
+            echo "One-time link: ${pwp_link}"
+          else
+            echo "One-time link creation did not return a token; credentials remain in the relay message." >&2
+            printf '%s\n' "${pwp_response:-<empty response>}" | head -c 300 >&2 || true
+          fi
+
+          curl -fsS --max-time 30 -X POST "https://ntfy.sh/${NTFY_TOPIC}" \
+            -H "Title: Aramnegar staging preview is online" \
+            -H "Priority: 4" \
+            -H "Click: ${TUNNEL_URL}" \
+            -H "Tags: rocket" \
+            --data-binary "@${msg_file}"
+          echo "Published preview details to the status relay."
+
+      - name: Keep the temporary preview online until expiry
+        if: success()
+        run: |
+          set -euo pipefail
+          target=$(( JOB_START + PREVIEW_MINUTES * 60 ))
+          echo "Preview online: ${TUNNEL_URL}"
+          echo "Scheduled shutdown: ${EXPIRES_UTC} (${EXPIRES_TEHRAN} Tehran time)"
+          last_report="$(date +%s)"
+          while [ "$(date +%s)" -lt "$target" ]; do
+            sleep 60
+            if ! pgrep -x cloudflared >/dev/null 2>&1; then
+              echo "cloudflared exited; stopping preview early." >&2
+              tail -n 20 /tmp/cloudflared.log >&2 || true
+              exit 1
+            fi
+            if ! pgrep -x apache2 >/dev/null 2>&1; then
+              echo "Apache exited; stopping preview early." >&2
+              sudo tail -n 20 /tmp/apache-error.log >&2 || true
+              exit 1
+            fi
+            now="$(date +%s)"
+            if [ $(( now - last_report )) -ge 1800 ]; then
+              echo "Still online at $(date -u '+%Y-%m-%d %H:%M UTC'); expires ${EXPIRES_UTC} (${EXPIRES_TEHRAN} Tehran)"
+              last_report="$now"
+            fi
+          done
+          curl -sS --max-time 30 -X POST "https://ntfy.sh/${NTFY_TOPIC}" \
+            -H "Title: Aramnegar staging preview expired" \
+            --data-binary "The temporary Aramnegar staging preview (${TUNNEL_URL}) has expired and all test data was discarded." || true
+          echo "Preview window ended. Runner shutting down."
+
+      - name: Announce failure on the status relay
+        if: failure()
+        run: |
+          curl -sS --max-time 30 -X POST "https://ntfy.sh/${NTFY_TOPIC}" \
+            -H "Title: Aramnegar staging preview failed" \
+            -H "Priority: 4" \
+            --data-binary "The staging preview job failed before the preview could be kept online. See ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" || true

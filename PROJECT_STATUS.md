@@ -18,6 +18,7 @@ Automated checks run in GitHub Actions (`.github/workflows/ci.yml`) against Word
 | Playwright browser E2E — 39 tests: public routes/RTL/SEO, registration, assessment autosave/resume/report/print, couples invitation/shared report/withdrawal, password reset, profile/contact, WooCommerce checkout, package viewer, secure PDF streaming, order access control, role/privacy screens, screenshots | Pass (39/39) | CI `integration` job, artifact `e2e-artifacts` |
 | Installable ZIP archives + `SHA256SUMS.txt` | Pass | CI `package` job, artifact `psychology-platform-zips` |
 | Docker Compose staging preview | Configuration provided; not executed in CI — start locally with `docker compose up --build` | `docker-compose.yml`, `docker/`, `docs/deployment.md` |
+| Temporary online staging preview (GitHub Actions runner + Cloudflare quick tunnel, Basic Auth protected, ~5h45m lifetime) | Workflow provided; publishes a temporary preview URL and verifies it through `tests/bin/verify-staging.sh`. Ephemeral by design: data is discarded when the job ends | `.github/workflows/staging-preview.yml`, `docs/deployment.md` |
 | Manual staging QA (real SMTP deliverability, real payment gateway, Nginx private-directory rule, screen-reader and print QA, clinical content review) | Pending — checklist in `docs/testing.md` | Staging host |
 
 Automated checks above pass in CI; items under "Pending / requires environment or manual work" still need a staging host or human review before launch.
