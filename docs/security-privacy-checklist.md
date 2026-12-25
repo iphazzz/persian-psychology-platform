@@ -10,7 +10,7 @@ This checklist separates controls **implemented in source** from tasks that must
 - [x] Capability checks on every admin screen and `admin_post` handler; server-side ownership checks for sessions/results/orders/packages.
 - [x] Result/report viewing allowed only to owner or roles with `view_psy_sensitive_reports`; couples status/report only to creator/accepted partner (or explicit sensitive-report capability in wp-admin preview).
 - [x] Raw answers viewer restricted to `view_psy_answers`; standard administrators do not receive it by default.
-- [x] Platform privacy exporter requires `export_psy_data` and the eraser requires `manage_psy_privacy`; standard administrators processing Tools → Export/Erase without the privacy role get an access note / retained message instead of raw answers or silent deletion. The `مسئول حریم خصوصی و داده‌ها` role includes the WordPress Tools privacy capabilities.
+- [x] Platform privacy exporter requires `export_psy_data` and the eraser requires `manage_psy_privacy`; standard administrators processing Tools → Export/Erase without the privacy role get an access note / retained message instead of raw answers or silent deletion. The `مسئول حریم خصوصی و داده‌ها` role includes the WordPress Tools privacy capabilities; a `map_meta_cap` filter maps WordPress's `manage_options`-based privacy capabilities to `manage_psy_privacy` so the role can use the Tools screens without full administrator options access.
 - [x] Password change requires current password and re-authenticates the user; old sessions destroyed.
 - [x] Registration validates username characters, uniqueness, email, password length ≥10, matching confirmation and terms acceptance; honeypot and rate limits.
 
@@ -67,7 +67,7 @@ This checklist separates controls **implemented in source** from tasks that must
 - [ ] SMTP configured with SPF/DKIM; test registration, reset, privacy confirmation, contact form and Woo emails.
 - [ ] Privacy policy and terms completed by a qualified legal advisor with real business identity, retention periods, data processors (host/SMTP/payment) and user rights contact.
 - [ ] Appoint a privacy officer; assign `مسئول حریم خصوصی و داده‌ها` role; document who may view raw answers.
-- [ ] Retention policy defined and followed (no automatic retention deletion in 1.0.0); periodic review of old records, audit logs and backups.
+- [ ] Retention policy defined and followed: configure **داده‌ها و حریم خصوصی → نگهداری داده‌ها** (audit logs, notifications, abandoned solo sessions, expired/revoked invitations; completed results/reports are kept until user erasure or manual policy action) and ensure WP-Cron runs; periodically review old records, audit logs and backups.
 - [ ] Process privacy export/erase requests within your stated deadline; verify export delivery method is secure (WordPress personal data export link + email).
 - [ ] Backup encryption and access control; off-site copies; periodic restore drills.
 - [ ] Incident response procedure: containment, audit-log review, credential rotation, notification obligations. Note that rotating salts affects encrypted content.

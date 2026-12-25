@@ -9,10 +9,13 @@ plugins/
   psychology-assessments/      Assessment domain, scoring, sessions, privacy, audit, notifications, package delivery, demo installer
   psychology-reports/          Rule-based individual report rendering and print/PDF view
   psychology-couples/          Partner invitations, consent, combined report, withdrawal
-docs/
-tests/                         PHPUnit tests using the WordPress test suite
-bin/                           ZIP builders
-.github/workflows/ci.yml       Lint + PHPUnit + package artifacts
+docs/                            Setup, deployment, administration, testing, privacy and schema documentation
+tests/                           PHPUnit unit tests (WordPress test suite via Composer)
+tests/bin/                       WordPress provisioning, fixtures, API integration/privacy checks, PHP server router and test harness mu-plugin
+tests/e2e/                       Playwright browser end-to-end tests (smoke, assessment, couples, store/account, roles/privacy, screenshots)
+docker/ + docker-compose.yml     Local/staging preview stack (WordPress 7.2, WooCommerce 11.4.1, PHP 8.2 Apache, MySQL 8)
+bin/                             ZIP builders (shell zip + PHP ZipArchive fallback)
+.github/workflows/ci.yml         Lint + PHPUnit + WordPress/WooCommerce integration & E2E + package artifacts
 ```
 
 The theme contains presentation and user-facing account workflows; business rules and sensitive persistence live in plugins. Plugins never depend on theme functions except optional helpers (for example `psy_icon()` wraps `PSY_Icons` and reports/couples provide their own CSS variables with fallbacks).

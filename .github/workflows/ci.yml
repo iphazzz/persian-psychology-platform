@@ -172,6 +172,25 @@ jobs:
           cat /tmp/php-server.log || true
           exit 1
 
+      - name: Probe runtime configuration and key pages
+        run: |
+          php /tmp/wp-cli.phar --path=/tmp/wordpress --allow-root eval '
+            echo "active_theme=" . get_stylesheet() . " (" . wp_get_theme()->get("Name") . ")\n";
+            $map = (array) get_option("psy_core_pages", array());
+            foreach (array("home","about","contact","faq","assessments","couples","dashboard","login","register","lost_password","reset_password") as $k) {
+              $id = (int) ($map[$k] ?? 0);
+              echo $k . " id=" . $id . " status=" . ($id ? get_post_status($id) : "-") . " tpl=" . ($id ? get_post_meta($id, "_wp_page_template", true) : "-") . " perm=" . ($id ? get_permalink($id) : "-") . "\n";
+            }
+            echo "show_on_front=" . get_option("show_on_front") . " page_on_front=" . get_option("page_on_front") . " faqs=" . count(get_posts(array("post_type"=>"psy_faq","post_status"=>"publish","numberposts"=>-1))) . "\n";
+          ' > /tmp/psy-runtime-diag.txt 2>&1 || true
+          for path in "" "about/" "contact/" "faq/" "login/" "register/" "reset-password/" "assessments/" "couples/" "?s=test"; do
+            code=$(curl -sS -o /tmp/psy-probe.html -w '%{http_code}' "http://127.0.0.1:8080/${path}" || echo "000")
+            title=$(grep -o '<title>[^<]*' /tmp/psy-probe.html | head -n 1 | sed 's/<title>//')
+            h1=$(grep -o '<h1[^>]*>[^<]*' /tmp/psy-probe.html | head -n 1 | sed 's/<[^>]*>//g')
+            echo "PROBE /${path} -> ${code} | title=${title} | h1=${h1}" >> /tmp/psy-runtime-diag.txt
+          done
+          cat /tmp/psy-runtime-diag.txt
+
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
@@ -197,13 +216,17 @@ jobs:
           cp /tmp/psy-mails.log tests/e2e/test-results/logs/psy-mails.log 2>/dev/null || true
           cp /tmp/wordpress/wp-content/debug.log tests/e2e/test-results/logs/wp-debug.log 2>/dev/null || true
 
-      - name: Show server and WordPress logs on failure
+      - name: Show diagnostics on failure
         if: failure()
         run: |
-          echo "=== php-server.log (tail) ==="
-          tail -n 150 /tmp/php-server.log || true
-          echo "=== WordPress debug.log (tail) ==="
-          tail -n 200 /tmp/wordpress/wp-content/debug.log || true
+          echo "=== E2E failure summary ==="
+          cat /tmp/psy-e2e-failures.txt 2>/dev/null || true
+          echo "=== Runtime diagnostics ==="
+          cat /tmp/psy-runtime-diag.txt 2>/dev/null || true
+          echo "=== php-server.log (tail 20) ==="
+          tail -n 20 /tmp/php-server.log || true
+          echo "=== WordPress debug.log (tail 30) ==="
+          tail -n 30 /tmp/wordpress/wp-content/debug.log || true
 
       - name: Upload E2E artifacts
         if: always()

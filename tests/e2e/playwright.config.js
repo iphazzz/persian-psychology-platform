@@ -4,6 +4,10 @@ const path = require('path');
 const { defineConfig, devices } = require('@playwright/test');
 
 const baseURL = process.env.WP_BASE_URL || 'http://127.0.0.1:8080';
+const htmlReporter = ['html', { outputFolder: path.join(__dirname, 'playwright-report'), open: 'never' }];
+const reporters = process.env.CI
+  ? [['./compact-reporter.js'], htmlReporter]
+  : [['list'], htmlReporter];
 
 module.exports = defineConfig({
   testDir: __dirname,
@@ -16,10 +20,7 @@ module.exports = defineConfig({
   expect: {
     timeout: 12000,
   },
-  reporter: [
-    ['list'],
-    ['html', { outputFolder: path.join(__dirname, 'playwright-report'), open: 'never' }],
-  ],
+  reporter: reporters,
   use: {
     baseURL,
     locale: 'fa-IR',
