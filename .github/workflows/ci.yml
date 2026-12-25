@@ -314,20 +314,12 @@ jobs:
           npx playwright test
           status=$?
           if [ "$status" -ne 0 ]; then
-            echo "=== WordPress debug.log (tail 25) ==="
-            tail -n 25 /tmp/wordpress/wp-content/debug.log 2>/dev/null || true
-            echo "=== php-server.log (tail 15) ==="
-            tail -n 15 /tmp/php-server.log 2>/dev/null || true
-            echo "=== redirect probe ==="
-            tail -n 20 /tmp/psy-runtime-diag.txt 2>/dev/null || true
-            curl --max-time 10 -sS -o /dev/null -D - "http://127.0.0.1:8080/login/?redirect_to=http%3A%2F%2F127.0.0.1%3A8080%2Fwp-admin%2Fadmin.php%3Fpage%3Dpsy-reports%26result%3D1" | tr -d '\r' | grep -Ei '^(HTTP/|location:)' || true
-            curl --max-time 10 -sS "http://127.0.0.1:8080/login/?redirect_to=http%3A%2F%2F127.0.0.1%3A8080%2Fwp-admin%2Fadmin.php%3Fpage%3Dpsy-reports%26result%3D1" | grep -o 'name="redirect_to" value="[^"]*"' | head -n 1 || true
-            php /tmp/wp-cli.phar --path=/tmp/wordpress --allow-root eval '
-              $_REQUEST["redirect_to"] = "http://127.0.0.1:8080/wp-admin/admin.php?page=psy-reports&result=26";
-              echo "HELPER_RETURN=" . psy_safe_redirect_target("http://127.0.0.1:8080/dashboard/") . "\n";
-              echo "RAW_VALIDATE=" . wp_validate_redirect("http://127.0.0.1:8080/wp-admin/admin.php?page=psy-reports&result=26", "FALLBACK") . "\n";
-              echo "HOME_HOST=" . wp_parse_url(home_url(), PHP_URL_HOST) . " HOME=" . home_url() . "\n";
-            ' 2>&1 || true
+            echo "=== WordPress debug.log (tail 12) ==="
+            tail -n 12 /tmp/wordpress/wp-content/debug.log 2>/dev/null | cut -c1-220 || true
+            echo "=== php-server.log (tail 8) ==="
+            tail -n 8 /tmp/php-server.log 2>/dev/null | cut -c1-200 || true
+            echo "=== E2E failure summary ==="
+            head -n 60 /tmp/psy-e2e-failures.txt 2>/dev/null | cut -c1-300 || true
           fi
           exit "$status"
 

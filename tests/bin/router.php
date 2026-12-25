@@ -14,6 +14,10 @@ if ( '' === $psy_path ) {
     $psy_path = '/';
 }
 
+// Close each connection after the response so idle browser keep-alive sockets
+// cannot block the built-in server's workers.
+header( 'Connection: close' );
+
 if ( 0 === strpos( $psy_path, '/wp-content/uploads/psy-private' ) ) {
     http_response_code( 403 );
     header( 'Content-Type: text/plain; charset=UTF-8' );

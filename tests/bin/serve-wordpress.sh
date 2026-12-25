@@ -3,9 +3,9 @@
 #
 # Usage: tests/bin/serve-wordpress.sh [docroot] [port] [router]
 #
-# Runs a single-process PHP built-in server (multi-worker mode can die under
-# concurrent browser traffic), ignores SIGPIPE so aborted browser requests do
-# not terminate the server, and restarts it automatically if it ever exits.
+# Runs PHP's built-in server with several workers under a small supervisor.
+# SIGPIPE is ignored so aborted browser requests do not kill workers, and the
+# server is restarted automatically if it ever exits.
 set -u
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -13,6 +13,10 @@ DOCROOT="${1:-${WP_DIR:-/tmp/wordpress}}"
 PORT="${2:-8080}"
 ROUTER="${3:-$SCRIPT_DIR/router.php}"
 LOG="${PSY_SERVER_LOG:-/tmp/php-server.log}"
+
+# A few workers keep concurrent browser asset requests fast; the supervisor
+# below replaces the server if it ever stops.
+export PHP_CLI_SERVER_WORKERS="${PHP_CLI_SERVER_WORKERS:-4}"
 
 trap '' PIPE
 
