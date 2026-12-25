@@ -318,6 +318,22 @@ jobs:
             tail -n 12 /tmp/wordpress/wp-content/debug.log 2>/dev/null | cut -c1-220 || true
             echo "=== php-server.log (tail 8) ==="
             tail -n 8 /tmp/php-server.log 2>/dev/null | cut -c1-200 || true
+            echo "=== clinician login probe ==="
+            jar=/tmp/psy-probe-cookies.txt
+            rm -f "$jar"
+            html=$(curl --max-time 15 -sS -c "$jar" "http://127.0.0.1:8080/login/?redirect_to=http%3A%2F%2F127.0.0.1%3A8080%2Fwp-admin%2Fadmin.php%3Fpage%3Dpsy-reports%26result%3D1")
+            nonce=$(printf '%s' "$html" | grep -o 'name="_wpnonce" value="[^"]*"' | head -n 1 | sed 's/.*value="//;s/"$//')
+            target=$(printf '%s' "$html" | grep -o 'name="redirect_to" value="[^"]*"' | head -n 1 | sed 's/.*value="//;s/"$//;s/&amp;/\&/g')
+            echo "probe_nonce=${nonce} probe_target=${target}"
+            curl --max-time 15 -sS -b "$jar" -c "$jar" -D - -o /dev/null \
+              --data-urlencode "action=psy_login" \
+              --data-urlencode "redirect_to=${target}" \
+              --data-urlencode "_wpnonce=${nonce}" \
+              --data-urlencode "user_login=clinician" \
+              --data-urlencode "user_password=ClinicianPass!2026" \
+              "http://127.0.0.1:8080/wp-admin/admin-post.php" | tr -d '\r' | grep -Ei '^(HTTP/|location:|set-cookie:)' | cut -c1-260 || true
+            curl --max-time 15 -sS -b "$jar" -o /tmp/psy-probe-preview.html -D - "http://127.0.0.1:8080/wp-admin/admin.php?page=psy-reports&result=1" | tr -d '\r' | grep -Ei '^(HTTP/|location:)' | cut -c1-260 || true
+            echo "probe_body_h1=$(grep -o '<h1[^>]*>[^<]*' /tmp/psy-probe-preview.html | head -n 1 | sed 's/<[^>]*>//g')"
             echo "=== E2E failure summary ==="
             head -n 60 /tmp/psy-e2e-failures.txt 2>/dev/null | cut -c1-300 || true
           fi
