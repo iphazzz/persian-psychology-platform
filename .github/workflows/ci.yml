@@ -161,6 +161,12 @@ jobs:
 
       - name: Inspect theme, templates and rendered pages
         run: |
+          echo "home_opt=$(php /tmp/wp-cli.phar --path=/tmp/wordpress --allow-root option get home 2>&1 || true)"
+          echo "siteurl_opt=$(php /tmp/wp-cli.phar --path=/tmp/wordpress --allow-root option get siteurl 2>&1 || true)"
+          echo "=== Themes directory ==="
+          ls -la /tmp/wordpress/wp-content/themes || true
+          echo "=== Theme list ==="
+          php /tmp/wp-cli.phar --path=/tmp/wordpress --allow-root theme list --fields=name,status,version 2>&1 || true
           php /tmp/wp-cli.phar --path=/tmp/wordpress --allow-root eval '
             echo "active_theme=" . get_stylesheet() . " name=" . wp_get_theme()->get("Name") . "\n";
             echo "theme_dir=" . get_stylesheet_directory() . " auth_file=" . ( is_file( get_stylesheet_directory() . "/page-templates/template-auth.php" ) ? "yes" : "no" ) . "\n";

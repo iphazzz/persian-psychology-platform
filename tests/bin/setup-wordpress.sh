@@ -87,6 +87,11 @@ if ! wp core is-installed >/dev/null 2>&1; then
     --skip-email
 fi
 
+# Keep the canonical site URL in sync with the requested value (and the local
+# port when running behind Docker/port mapping).
+wp option update home "$WP_URL" >/dev/null
+wp option update siteurl "$WP_URL" >/dev/null
+
 log "Configuring locale, timezone and permalinks"
 wp option update timezone_string "Asia/Tehran" >/dev/null
 wp option update blog_public 1 >/dev/null
@@ -111,6 +116,15 @@ wp language plugin install woocommerce fa_IR >/dev/null 2>&1 || echo "Warning: W
 
 log "Activating theme and platform plugins"
 wp theme activate psychology-platform
+active_theme="$(wp option get stylesheet 2>/dev/null || true)"
+if [ "$active_theme" != "psychology-platform" ]; then
+  echo "Theme activation failed: active stylesheet is '${active_theme}'." >&2
+  echo "Themes directory:" >&2
+  ls -la "$WP_DIR/wp-content/themes" >&2 || true
+  echo "Theme files:" >&2
+  find "$REPO_ROOT/theme/psychology-platform" -maxdepth 2 -type f | sort >&2 || true
+  exit 1
+fi
 wp plugin activate psychology-assessments psychology-reports psychology-couples
 
 log "Configuring WooCommerce for Iranian Toman and test checkout"
