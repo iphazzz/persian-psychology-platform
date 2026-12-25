@@ -75,7 +75,27 @@ EOF
 sudo a2ensite psy-test >/dev/null
 
 sudo apache2ctl configtest
-# Redirect stdio so the Apache daemon does not hold the CI step's output pipe open.
-sudo apache2ctl stop >/dev/null 2>&1 || true
-sudo apache2ctl start </dev/null >/dev/null 2>&1
+
+# Stop any instance started by the package installation (systemd or the init
+# script) so the new configuration is loaded.
+sudo apache2ctl stop >/tmp/apache-stop.log 2>&1 || true
+sudo systemctl stop apache2 >/dev/null 2>&1 || true
+for i in $(seq 1 10); do
+  pgrep -x apache2 >/dev/null 2>&1 || break
+  sleep 0.5
+done
+if pgrep -x apache2 >/dev/null 2>&1; then
+  sudo pkill -x apache2 >/dev/null 2>&1 || true
+  sleep 1
+fi
+
+# Start Apache. Redirect stdio so it does not hold the CI step's output pipe.
+sudo apache2ctl start </dev/null >/tmp/apache-start.log 2>&1 || true
+sleep 1
+if ! pgrep -x apache2 >/dev/null 2>&1; then
+  echo "Apache failed to start." >&2
+  cat /tmp/apache-start.log >&2 || true
+  sudo tail -n 30 /tmp/apache-error.log >&2 2>/dev/null || true
+  exit 1
+fi
 echo "Apache is serving ${DOCROOT} on port ${PORT} with PHP ${PHP_VERSION}."

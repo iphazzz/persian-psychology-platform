@@ -156,7 +156,16 @@ jobs:
             sleep 1
           done
           echo "Apache did not start"
+          echo "--- start log ---"
+          cat /tmp/apache-start.log 2>/dev/null || true
+          echo "--- listeners ---"
+          (ss -ltnp 2>/dev/null || true) | grep -E ':8080|apache' || true
+          echo "--- apache processes ---"
+          pgrep -a apache2 || true
+          echo "--- apache-error.log ---"
           sudo tail -n 30 /tmp/apache-error.log 2>/dev/null || true
+          echo "--- curl probe ---"
+          curl --max-time 5 -sS -o /dev/null -D - http://127.0.0.1:8080/ 2>&1 | head -n 10 || true
           exit 1
 
       - name: Inspect theme, templates and rendered pages
@@ -257,7 +266,16 @@ jobs:
             sleep 1
           done
           echo "Apache did not start"
+          echo "--- start log ---"
+          cat /tmp/apache-start.log 2>/dev/null || true
+          echo "--- listeners ---"
+          (ss -ltnp 2>/dev/null || true) | grep -E ':8080|apache' || true
+          echo "--- apache processes ---"
+          pgrep -a apache2 || true
+          echo "--- apache-error.log ---"
           sudo tail -n 30 /tmp/apache-error.log 2>/dev/null || true
+          echo "--- curl probe ---"
+          curl --max-time 5 -sS -o /dev/null -D - http://127.0.0.1:8080/ 2>&1 | head -n 10 || true
           exit 1
 
       - name: Probe runtime configuration and key pages
