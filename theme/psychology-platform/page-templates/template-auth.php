@@ -24,7 +24,7 @@ if ( ! $psy_view ) {
 $psy_fallback  = psy_theme_url( 'dashboard' );
 $psy_target    = function_exists( 'psy_safe_redirect_target' ) ? psy_safe_redirect_target( $psy_fallback ) : $psy_fallback;
 $psy_login_url = psy_auth_url( 'login' );
-$psy_reg_url   = add_query_arg( 'redirect_to', $psy_target, psy_auth_url( 'register' ) );
+$psy_reg_url   = add_query_arg( 'redirect_to', rawurlencode( $psy_target ), psy_auth_url( 'register' ) );
 $psy_lost_url  = psy_auth_url( 'lost_password' );
 $psy_home      = home_url( '/' );
 $psy_brand     = psy_brand_name();
@@ -123,7 +123,7 @@ $psy_title = $psy_titles[ $psy_view ] ?? $psy_titles['login'];
                                 </label>
                                 <button type="submit" class="psy-btn psy-btn--primary psy-btn--block">ساخت حساب کاربری</button>
                             </form>
-                            <p class="auth-switch">قبلاً ثبت‌نام کرده‌اید؟ <a href="<?php echo esc_url( add_query_arg( 'redirect_to', $psy_target, $psy_login_url ) ); ?>">وارد شوید</a></p>
+                            <p class="auth-switch">قبلاً ثبت‌نام کرده‌اید؟ <a href="<?php echo esc_url( add_query_arg( 'redirect_to', rawurlencode( $psy_target ), $psy_login_url ) ); ?>">وارد شوید</a></p>
                         <?php endif; ?>
 
                     <?php elseif ( 'lost' === $psy_view ) : ?>

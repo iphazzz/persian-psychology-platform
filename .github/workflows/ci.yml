@@ -91,7 +91,7 @@ jobs:
       - name: Download WordPress core
         run: |
           mkdir -p /tmp/wordpress
-          curl -fsSL https://downloads.wordpress.org/release/wordpress-7.2.tar.gz -o /tmp/wordpress-core.tar.gz
+          curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors https://downloads.wordpress.org/release/wordpress-7.2.tar.gz -o /tmp/wordpress-core.tar.gz
           tar --strip-components=1 -xzf /tmp/wordpress-core.tar.gz -C /tmp/wordpress
 
       - name: Create test database
@@ -278,6 +278,20 @@ jobs:
             h1=$(grep -o '<h1[^>]*>[^<]*' /tmp/psy-probe.html | head -n 1 | sed 's/<[^>]*>//g' || true)
             echo "PROBE /${path} -> ${code} | title=${title} | h1=${h1}" >> /tmp/psy-runtime-diag.txt
           done
+          php /tmp/wp-cli.phar --path=/tmp/wordpress --allow-root eval '
+            foreach (array("store","cart","checkout","account") as $k) {
+              $url = psy_page_url($k);
+              $wc_key = "account" === $k ? "myaccount" : $k;
+              echo "WOO_PAGE " . $k . " url=" . $url . " wc_id=" . wc_get_page_id($wc_key) . " core_id=" . (int) ((array) get_option("psy_core_pages", array()))[$k] . "\n";
+            }
+            echo "woo_checkout_option=" . get_option("woocommerce_checkout_page_id") . " woo_cart_option=" . get_option("woocommerce_cart_page_id") . " woo_account_option=" . get_option("woocommerce_myaccount_page_id") . "\n";
+          ' >> /tmp/psy-runtime-diag.txt 2>&1 || true
+          for path in "checkout/" "cart/" "account/"; do
+            headers=$(curl --max-time 15 -sS -o /dev/null -D - "http://127.0.0.1:8080/${path}" | tr -d '\r' | grep -Ei '^(HTTP/|location:)' | tr '\n' ' ')
+            echo "WOO_HTTP /${path} => ${headers}" >> /tmp/psy-runtime-diag.txt
+          done
+          hidden=$(curl --max-time 15 -sS "http://127.0.0.1:8080/login/?redirect_to=http%3A%2F%2F127.0.0.1%3A8080%2Fwp-admin%2Fadmin.php%3Fpage%3Dpsy-reports%26result%3D1" | grep -o 'name="redirect_to" value="[^"]*"' | head -n 1)
+          echo "LOGIN_HIDDEN_TWO_PARAMS => ${hidden}" >> /tmp/psy-runtime-diag.txt
           echo "Runtime probe completed"
 
       - name: Set up Node

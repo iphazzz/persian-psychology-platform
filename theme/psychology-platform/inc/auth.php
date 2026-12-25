@@ -29,6 +29,9 @@ function psy_auth_url( $view, $args = array() ) {
 function psy_auth_target( $fallback = '' ) {
     $fallback = $fallback ? $fallback : psy_theme_url( 'dashboard' );
     $target   = function_exists( 'psy_safe_redirect_target' ) ? psy_safe_redirect_target( $fallback ) : $fallback;
+    if ( ! $target ) {
+        $target = $fallback;
+    }
     $blocked  = array( psy_auth_url( 'login' ), psy_auth_url( 'register' ), psy_auth_url( 'lost_password' ) );
     foreach ( $blocked as $url ) {
         if ( untrailingslashit( $target ) === untrailingslashit( $url ) ) {
@@ -43,7 +46,7 @@ function psy_auth_target( $fallback = '' ) {
  */
 function psy_handle_login() {
     $target    = psy_auth_target();
-    $login_url = add_query_arg( 'redirect_to', $target, psy_auth_url( 'login' ) );
+    $login_url = add_query_arg( 'redirect_to', rawurlencode( $target ), psy_auth_url( 'login' ) );
     $nonce    = isset( $_POST['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ) : '';
 
     if ( ! wp_verify_nonce( $nonce, 'psy_login' ) ) {
@@ -93,7 +96,7 @@ add_action( 'admin_post_psy_login', 'psy_handle_login' );
  */
 function psy_handle_register() {
     $target = psy_auth_target();
-    $back   = add_query_arg( 'redirect_to', $target, psy_auth_url( 'register' ) );
+    $back   = add_query_arg( 'redirect_to', rawurlencode( $target ), psy_auth_url( 'register' ) );
 
     if ( is_user_logged_in() ) {
         wp_safe_redirect( $target );

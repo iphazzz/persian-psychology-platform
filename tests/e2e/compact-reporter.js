@@ -40,7 +40,7 @@ class CompactReporter {
     if (specLine) {
       console.log(`    at ${specLine.trim()}`);
     }
-    this.failures.push({ title, status: result.status, message: lines.join('\n') });
+    this.failures.push({ title, status: result.status, message: lines.join('\n'), at: specLine ? specLine.trim() : '' });
   }
 
   onEnd(result) {
@@ -56,7 +56,7 @@ class CompactReporter {
       console.log('E2E FAILURES RECAP:');
       for (const failure of this.failures) {
         const firstLines = failure.message.split('\n').slice(0, 4).join(' | ');
-        console.log(`  - ${failure.title} :: ${firstLines}`);
+        console.log(`  - ${failure.title} :: ${firstLines}${failure.at ? ' @ ' + failure.at : ''}`);
       }
     }
     try {

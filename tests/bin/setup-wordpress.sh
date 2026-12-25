@@ -40,14 +40,14 @@ if [ ! -f "$WP_DIR/wp-settings.php" ]; then
   fi
   log "Downloading WordPress ${WP_VERSION}"
   mkdir -p "$WP_DIR"
-  curl -fsSL "https://downloads.wordpress.org/release/wordpress-${WP_VERSION}.tar.gz" -o /tmp/psy-wordpress-core.tar.gz
+  curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors "https://downloads.wordpress.org/release/wordpress-${WP_VERSION}.tar.gz" -o /tmp/psy-wordpress-core.tar.gz
   tar --strip-components=1 -xzf /tmp/psy-wordpress-core.tar.gz -C "$WP_DIR"
   rm -f /tmp/psy-wordpress-core.tar.gz
 fi
 
 if [ ! -f "$WP_CLI_PHAR" ]; then
   log "Downloading WP-CLI"
-  curl -fsSL "https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar" -o "$WP_CLI_PHAR"
+  curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors "https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar" -o "$WP_CLI_PHAR"
   chmod +x "$WP_CLI_PHAR"
 fi
 

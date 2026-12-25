@@ -224,6 +224,10 @@ function psy_page_url( $key, $args = array() ) {
         return home_url( '/' );
     }
     $url = get_permalink( $id );
+    if ( isset( $args['redirect_to'] ) && is_string( $args['redirect_to'] ) ) {
+        // add_query_arg() does not encode values; encode URLs so query strings survive.
+        $args['redirect_to'] = rawurlencode( $args['redirect_to'] );
+    }
     return $args ? add_query_arg( $args, $url ) : $url;
 }
 
@@ -264,8 +268,12 @@ function psy_inline_icon( $name, $size = 24, $class = '' ) {
 function psy_safe_redirect_target( $fallback = '' ) {
     $fallback = $fallback ? $fallback : home_url( '/' );
     $target   = isset( $_REQUEST['redirect_to'] ) ? wp_unslash( $_REQUEST['redirect_to'] ) : '';
-    $target   = is_string( $target ) ? rawurldecode( $target ) : '';
-    return wp_validate_redirect( $target, $fallback );
+    $target   = is_string( $target ) ? trim( rawurldecode( $target ) ) : '';
+    if ( '' === $target ) {
+        return $fallback;
+    }
+    $validated = wp_validate_redirect( $target, $fallback );
+    return '' === $validated ? $fallback : $validated;
 }
 
 /**

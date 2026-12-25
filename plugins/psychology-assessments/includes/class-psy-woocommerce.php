@@ -34,7 +34,10 @@ final class PSY_WooCommerce {
         add_action( 'admin_post_psy_material', array( __CLASS__, 'handle_material_request' ) );
         add_action( 'admin_post_nopriv_psy_material', array( __CLASS__, 'handle_material_request' ) );
 
-        add_action( 'template_redirect', array( __CLASS__, 'account_and_checkout_redirects' ), 15 );
+        // Run before WooCommerce's own template_redirect (priority 10) so an
+        // empty cart on the checkout page does not redirect guests to /cart/
+        // before the login gate can redirect them to the platform login page.
+        add_action( 'template_redirect', array( __CLASS__, 'account_and_checkout_redirects' ), 5 );
     }
 
     /**
@@ -332,13 +335,13 @@ final class PSY_WooCommerce {
                 wp_safe_redirect( $dashboard );
                 exit;
             }
-            wp_safe_redirect( add_query_arg( 'redirect_to', $dashboard, $login ) );
+            wp_safe_redirect( add_query_arg( 'redirect_to', rawurlencode( $dashboard ), $login ) );
             exit;
         }
 
         if ( is_checkout() && ! is_wc_endpoint_url( 'order-received' ) && ! is_user_logged_in() ) {
             $checkout_url = function_exists( 'wc_get_checkout_url' ) ? wc_get_checkout_url() : home_url( '/' );
-            wp_safe_redirect( add_query_arg( 'redirect_to', $checkout_url, $login ) );
+            wp_safe_redirect( add_query_arg( 'redirect_to', rawurlencode( $checkout_url ), $login ) );
             exit;
         }
     }

@@ -29,7 +29,7 @@ final class PSY_Couples_Workflow {
     public static function handle_create() {
         $results_url = psy_page_url( 'couples' );
         if ( ! is_user_logged_in() ) {
-            wp_safe_redirect( add_query_arg( 'redirect_to', $results_url, psy_page_url( 'login' ) ) );
+            wp_safe_redirect( add_query_arg( 'redirect_to', rawurlencode( $results_url ), psy_page_url( 'login' ) ) );
             exit;
         }
         $user_id   = get_current_user_id();
@@ -63,7 +63,7 @@ final class PSY_Couples_Workflow {
         $invite_url = preg_match( '/^[a-f0-9]{48}$/', $token ) ? psy_page_url( 'couples', array( 'psy_invite' => $token ) ) : psy_page_url( 'couples' );
 
         if ( ! is_user_logged_in() ) {
-            wp_safe_redirect( add_query_arg( 'redirect_to', $invite_url, psy_page_url( 'login' ) ) );
+            wp_safe_redirect( add_query_arg( 'redirect_to', rawurlencode( $invite_url ), psy_page_url( 'login' ) ) );
             exit;
         }
         $user_id = get_current_user_id();
