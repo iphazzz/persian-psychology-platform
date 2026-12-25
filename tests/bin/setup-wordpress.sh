@@ -158,8 +158,8 @@ log "Running demo content seeder"
 seeder_out="$(wp eval '$s = PSY_Demo_Seeder::run(); echo wp_json_encode( $s ) . PHP_EOL;' 2>&1 || true)"
 log "Seeder result: ${seeder_out}"
 if ! printf '%s' "$seeder_out" | grep -q '"pages"'; then
-  echo "Seeder did not complete. WordPress debug.log tail:" >&2
-  tail -n 100 "$WP_DIR/wp-content/debug.log" 2>/dev/null >&2 || true
+  echo "Seeder error (first lines):" >&2
+  printf '%s\n' "$seeder_out" | head -n 28 >&2
   echo "Active theme now: $(wp eval 'echo get_stylesheet();' 2>&1 | tr -d '\r\n' || true)" >&2
   exit 1
 fi
