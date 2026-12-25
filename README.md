@@ -87,7 +87,7 @@ composer install
 WP_TESTS_DB_NAME=wordpress_test WP_TESTS_DB_USER=root WP_TESTS_DB_PASS=root WP_TESTS_DB_HOST=127.0.0.1 vendor/bin/phpunit
 ```
 
-Integration checks and Playwright browser tests run in the CI `integration` job against WordPress 7.2 + WooCommerce 11.4.1 + PHP 8.2 + MySQL 8. That job provisions the site with `tests/bin/setup-wordpress.sh`, seeds fixtures, runs the API integration and privacy-capability checks, serves the site with `tests/bin/serve-wordpress.sh` and runs the 39 browser tests in `tests/e2e/`. The same stack can be started locally with `docker compose up --build` to preview the platform and run the browser tests. See [docs/testing.md](docs/testing.md) for details.
+Integration checks and Playwright browser tests run in the CI `integration` job against WordPress 7.2 + WooCommerce 11.4.1 + PHP 8.2 + MySQL 8. That job provisions the site with `tests/bin/setup-wordpress.sh`, seeds fixtures, runs the API integration and privacy-capability checks, serves the site with Apache + mod_php (`tests/bin/serve-apache.sh`) and runs the 39 browser tests in `tests/e2e/`. The same stack can be started locally with `docker compose up --build` to preview the platform and run the browser tests. See [docs/testing.md](docs/testing.md) for details.
 
 GitHub Actions jobs: `lint` (PHP 8.1/8.2/8.3, shell, JS), `unit` (PHPUnit), `diagnose` (WordPress runtime smoke), `integration` (API checks + Playwright E2E) and `package` (four ZIPs + `SHA256SUMS.txt`). Downloadable artifacts: `psychology-platform-zips` (theme + three plugins + checksums) and `e2e-artifacts` (screenshots, Playwright report, logs).
 

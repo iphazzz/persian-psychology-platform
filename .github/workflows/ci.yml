@@ -145,18 +145,18 @@ jobs:
       - name: Provision WordPress and demo content
         run: SKIP_TEST_HARNESS=1 bash tests/bin/setup-wordpress.sh
 
-      - name: Start PHP web server
+      - name: Serve WordPress with Apache
         run: |
-          nohup bash "$GITHUB_WORKSPACE/tests/bin/serve-wordpress.sh" /tmp/wordpress 8080 "$GITHUB_WORKSPACE/tests/bin/router.php" > /dev/null 2>&1 &
-          for i in $(seq 1 60); do
+          bash "$GITHUB_WORKSPACE/tests/bin/serve-apache.sh" /tmp/wordpress 8080
+          for i in $(seq 1 30); do
             if curl --max-time 5 -fsS http://127.0.0.1:8080/ >/dev/null 2>&1; then
-              echo "PHP server is responding"
+              echo "Apache is responding"
               exit 0
             fi
             sleep 1
           done
-          echo "PHP server did not start"
-          cat /tmp/php-server.log || true
+          echo "Apache did not start"
+          sudo tail -n 30 /tmp/apache-error.log 2>/dev/null || true
           exit 1
 
       - name: Inspect theme, templates and rendered pages
@@ -188,8 +188,8 @@ jobs:
             footer=$(grep -c '<footer' /tmp/probe.html 2>/dev/null || true)
             echo "PROBE /${path} -> ${code} size=${size} title=${title} h1=${h1} loginInput=${login_input} authShell=${auth_shell} details=${details} footer=${footer}"
           done
-          echo "=== php-server.log ==="
-          tail -n 30 /tmp/php-server.log || true
+          echo "=== apache-error.log ==="
+          sudo tail -n 30 /tmp/apache-error.log 2>/dev/null || true
           echo "=== WordPress debug.log ==="
           tail -n 40 /tmp/wordpress/wp-content/debug.log 2>/dev/null || true
 
@@ -246,19 +246,18 @@ jobs:
       - name: Run capability-gated privacy checks
         run: php tests/bin/privacy-checks.php
 
-      - name: Start PHP web server
+      - name: Serve WordPress with Apache
         run: |
-          nohup bash "$GITHUB_WORKSPACE/tests/bin/serve-wordpress.sh" /tmp/wordpress 8080 "$GITHUB_WORKSPACE/tests/bin/router.php" > /dev/null 2>&1 &
-          echo $! > /tmp/php-server.pid
-          for i in $(seq 1 60); do
+          bash "$GITHUB_WORKSPACE/tests/bin/serve-apache.sh" /tmp/wordpress 8080
+          for i in $(seq 1 30); do
             if curl --max-time 5 -fsS http://127.0.0.1:8080/ >/dev/null 2>&1; then
-              echo "PHP server is responding"
+              echo "Apache is responding"
               exit 0
             fi
             sleep 1
           done
-          echo "PHP server did not start"
-          cat /tmp/php-server.log || true
+          echo "Apache did not start"
+          sudo tail -n 30 /tmp/apache-error.log 2>/dev/null || true
           exit 1
 
       - name: Probe runtime configuration and key pages
@@ -316,8 +315,8 @@ jobs:
           if [ "$status" -ne 0 ]; then
             echo "=== WordPress debug.log (tail 12) ==="
             tail -n 12 /tmp/wordpress/wp-content/debug.log 2>/dev/null | cut -c1-220 || true
-            echo "=== php-server.log (tail 8) ==="
-            tail -n 8 /tmp/php-server.log 2>/dev/null | cut -c1-200 || true
+            echo "=== apache-error.log (tail 8) ==="
+            sudo tail -n 8 /tmp/apache-error.log 2>/dev/null | cut -c1-220 || true
             echo "=== clinician login probe ==="
             jar=/tmp/psy-probe-cookies.txt
             rm -f "$jar"
@@ -344,6 +343,9 @@ jobs:
         run: |
           mkdir -p tests/e2e/test-results/logs
           cp /tmp/php-server.log tests/e2e/test-results/logs/php-server.log 2>/dev/null || true
+          sudo cp /tmp/apache-error.log tests/e2e/test-results/logs/apache-error.log 2>/dev/null || true
+          sudo cp /tmp/apache-access.log tests/e2e/test-results/logs/apache-access.log 2>/dev/null || true
+          sudo chown "$(id -u):$(id -g)" tests/e2e/test-results/logs/apache-*.log 2>/dev/null || true
           cp /tmp/psy-mails.log tests/e2e/test-results/logs/psy-mails.log 2>/dev/null || true
           cp /tmp/wordpress/wp-content/debug.log tests/e2e/test-results/logs/wp-debug.log 2>/dev/null || true
 
@@ -352,8 +354,8 @@ jobs:
         run: |
           echo "=== WordPress debug.log (tail 25) ==="
           tail -n 25 /tmp/wordpress/wp-content/debug.log || true
-          echo "=== php-server.log (tail 15) ==="
-          tail -n 15 /tmp/php-server.log || true
+          echo "=== apache-error.log (tail 15) ==="
+          sudo tail -n 15 /tmp/apache-error.log 2>/dev/null || true
           echo "=== Runtime diagnostics ==="
           tail -n 30 /tmp/psy-runtime-diag.txt 2>/dev/null || true
           echo "=== E2E failure summary ==="

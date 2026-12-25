@@ -8,7 +8,7 @@ Workflow: `.github/workflows/ci.yml` (triggers: push to `main`, pull requests, m
 
 - **lint**: PHP syntax check for every `.php` file on PHP 8.1, 8.2 and 8.3; `bash -n` for shell scripts; `node --check` for all JavaScript files (theme, plugins, Playwright specs).
 - **unit**: installs Composer dependencies (PHPUnit 9.6, PHPUnit Polyfills, `wp-phpunit/wp-phpunit` 7.2.0), downloads WordPress 7.2 core, runs `vendor/bin/phpunit` against MySQL 8.
-- **integration**: provisions WordPress 7.2 + WooCommerce 11.4.1 with the custom theme, the three plugins and demo content using `tests/bin/setup-wordpress.sh`, seeds deterministic fixtures, runs the API-level integration checks (`tests/bin/integration-checks.php`), the capability-gated privacy checks (`tests/bin/privacy-checks.php`) and the Playwright E2E suite (`tests/e2e/`) against a PHP built-in server. Artifacts: screenshots, Playwright HTML report, traces/screenshots on failure, server/mail/debug logs.
+- **integration**: provisions WordPress 7.2 + WooCommerce 11.4.1 with the custom theme, the three plugins and demo content using `tests/bin/setup-wordpress.sh`, seeds deterministic fixtures, runs the API-level integration checks (`tests/bin/integration-checks.php`), the capability-gated privacy checks (`tests/bin/privacy-checks.php`) and the Playwright E2E suite (`tests/e2e/`). The site is served by Apache + mod_php (`tests/bin/serve-apache.sh`), which applies the same `.htaccess` rewrite and private-uploads deny rules as a real Apache deployment. Artifacts: screenshots, Playwright HTML report, traces/screenshots on failure, Apache/mail/debug logs.
 - **package**: builds the four installable ZIP archives with `bin/build-zips.sh`, validates archive integrity/entries, verifies the PHP `ZipArchive` fallback (`bin/package.php`), rebuilds and uploads `psychology-platform-zips` (four ZIPs + `SHA256SUMS.txt`).
 
 ## 2. Local test setup
@@ -63,7 +63,7 @@ What these checks cover:
 - `tests/e2e/05-roles-privacy.spec.js`: privacy export request email, administrator vs privacy officer vs clinician admin access, raw-answer view audit logging, retention settings screen.
 - `tests/e2e/90-screenshots.spec.js`: desktop/mobile screenshots saved to `tests/e2e/screenshots/` and uploaded as CI artifacts.
 
-Test-only helpers (not part of the plugins): `tests/bin/serve-wordpress.sh` runs PHP's built-in server under a small supervisor, `tests/bin/router.php` emulates the web-server rules (including 403 for `wp-content/uploads/psy-private/`), `tests/bin/mu-plugins/psy-test-harness.php` captures mail to `/tmp/psy-mails.log` and makes COD orders `processing` immediately, `tests/bin/seed-test-fixtures.php` creates fixture users/data and writes `/tmp/psy-fixtures.json`.
+Test-only helpers (not part of the plugins): `tests/bin/serve-apache.sh` configures Apache + mod_php for the CI integration job, `tests/bin/serve-wordpress.sh` supervises PHP's built-in server for local runs, `tests/bin/router.php` emulates the web-server rules for the built-in server (including 403 for `wp-content/uploads/psy-private/`), `tests/bin/mu-plugins/psy-test-harness.php` captures mail to `/tmp/psy-mails.log` and makes COD orders `processing` immediately, `tests/bin/seed-test-fixtures.php` creates fixture users/data and writes `/tmp/psy-fixtures.json`.
 
 ### WordPress + WooCommerce preview with Docker Compose
 
