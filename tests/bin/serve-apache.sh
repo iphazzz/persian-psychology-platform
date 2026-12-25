@@ -53,6 +53,13 @@ if id www-data >/dev/null 2>&1; then
   sudo chown -R www-data:www-data "${DOCROOT}/wp-content/uploads" 2>/dev/null || true
 fi
 
+# Logs written by both WP-CLI (runner) and Apache (www-data) must be writable
+# by both users, otherwise captured mail and PHP errors are silently dropped.
+for shared_file in /tmp/psy-mails.log "${DOCROOT}/wp-content/debug.log"; do
+  sudo touch "$shared_file" 2>/dev/null || true
+  sudo chmod 666 "$shared_file" 2>/dev/null || true
+done
+
 sudo tee /etc/apache2/conf-available/psy-test-port.conf >/dev/null <<EOF
 Listen ${PORT}
 EOF

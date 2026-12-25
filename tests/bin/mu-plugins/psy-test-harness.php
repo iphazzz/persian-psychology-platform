@@ -38,6 +38,7 @@ add_filter(
             'headers' => is_array( $headers ) ? $headers : (string) $headers,
         );
         @file_put_contents( $log, wp_json_encode( $entry ) . "\n", FILE_APPEND | LOCK_EX ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+        @chmod( $log, 0666 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged — share the log between WP-CLI and the web server user.
         return true;
     },
     10,
