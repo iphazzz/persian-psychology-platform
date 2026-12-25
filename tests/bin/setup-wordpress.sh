@@ -155,7 +155,14 @@ wp option update woocommerce_allow_tracking "no" >/dev/null
 wp option update woocommerce_cod_settings '{"enabled":"yes","title":"پرداخت در محل (محیط آزمایشی)","description":"پرداخت هنگام تحویل در محیط آزمایشی.","instructions":"این روش پرداخت فقط برای محیط آزمایشی فعال است.","enable_for_methods":[],"enable_for_virtual":"yes"}' --format=json >/dev/null
 
 log "Running demo content seeder"
-wp eval '$s = PSY_Demo_Seeder::run(); echo wp_json_encode( $s ) . PHP_EOL;'
+seeder_out="$(wp eval '$s = PSY_Demo_Seeder::run(); echo wp_json_encode( $s ) . PHP_EOL;' 2>&1 || true)"
+log "Seeder result: ${seeder_out}"
+if ! printf '%s' "$seeder_out" | grep -q '"pages"'; then
+  echo "Seeder did not complete. WordPress debug.log tail:" >&2
+  tail -n 100 "$WP_DIR/wp-content/debug.log" 2>/dev/null >&2 || true
+  echo "Active theme now: $(wp eval 'echo get_stylesheet();' 2>&1 | tr -d '\r\n' || true)" >&2
+  exit 1
+fi
 
 if [ ! -d "$WP_DIR/wp-content/mu-plugins" ]; then
   mkdir -p "$WP_DIR/wp-content/mu-plugins"
