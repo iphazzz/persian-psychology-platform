@@ -166,6 +166,10 @@ jobs:
           sudo tail -n 30 /tmp/apache-error.log 2>/dev/null || true
           echo "--- curl probe ---"
           curl --max-time 5 -sS -o /dev/null -D - http://127.0.0.1:8080/ 2>&1 | head -n 10 || true
+          echo "--- curl index.php ---"
+          curl --max-time 5 -sS -o /dev/null -D - http://127.0.0.1:8080/index.php 2>&1 | head -n 10 || true
+          echo "--- docroot permissions ---"
+          ls -ld /tmp /tmp/wordpress /tmp/wordpress/index.php 2>&1 || true
           exit 1
 
       - name: Inspect theme, templates and rendered pages
@@ -276,6 +280,10 @@ jobs:
           sudo tail -n 30 /tmp/apache-error.log 2>/dev/null || true
           echo "--- curl probe ---"
           curl --max-time 5 -sS -o /dev/null -D - http://127.0.0.1:8080/ 2>&1 | head -n 10 || true
+          echo "--- curl index.php ---"
+          curl --max-time 5 -sS -o /dev/null -D - http://127.0.0.1:8080/index.php 2>&1 | head -n 10 || true
+          echo "--- docroot permissions ---"
+          ls -ld /tmp /tmp/wordpress /tmp/wordpress/index.php 2>&1 || true
           exit 1
 
       - name: Probe runtime configuration and key pages

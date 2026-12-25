@@ -76,6 +76,13 @@ sudo a2ensite psy-test >/dev/null
 
 sudo apache2ctl configtest
 
+# Ubuntu's AppArmor profile for Apache only allows /var/www and /var/log/apache2.
+# The test site lives in /tmp, so unload the profile for this CI-only server
+# (otherwise Apache returns 403 and cannot even write its error log).
+if [ -f /etc/apparmor.d/usr.sbin.apache2 ] && command -v apparmor_parser >/dev/null 2>&1; then
+  sudo apparmor_parser -R /etc/apparmor.d/usr.sbin.apache2 >/dev/null 2>&1 || true
+fi
+
 # Stop any instance started by the package installation (systemd or the init
 # script) so the new configuration is loaded.
 sudo apache2ctl stop >/tmp/apache-stop.log 2>&1 || true
