@@ -295,7 +295,19 @@ jobs:
         working-directory: tests/e2e
         env:
           WP_BASE_URL: http://127.0.0.1:8080
-        run: npx playwright test
+        run: |
+          set +e
+          npx playwright test
+          status=$?
+          if [ "$status" -ne 0 ]; then
+            echo "=== WordPress debug.log (tail 25) ==="
+            tail -n 25 /tmp/wordpress/wp-content/debug.log 2>/dev/null || true
+            echo "=== php-server.log (tail 15) ==="
+            tail -n 15 /tmp/php-server.log 2>/dev/null || true
+            echo "=== psy-mails.log (tail 5) ==="
+            tail -n 5 /tmp/psy-mails.log 2>/dev/null || true
+          fi
+          exit "$status"
 
       - name: Collect logs
         if: always()

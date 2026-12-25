@@ -52,6 +52,13 @@ class CompactReporter {
       out.push(failure.message);
       out.push('');
     }
+    if (this.failures.length) {
+      console.log('E2E FAILURES RECAP:');
+      for (const failure of this.failures) {
+        const firstLines = failure.message.split('\n').slice(0, 4).join(' | ');
+        console.log(`  - ${failure.title} :: ${firstLines}`);
+      }
+    }
     try {
       fs.writeFileSync(process.env.PSY_E2E_SUMMARY || '/tmp/psy-e2e-failures.txt', out.join('\n'));
     } catch (e) {
