@@ -1,0 +1,63 @@
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-psy_local_root}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-wordpress}
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - db_data:/var/lib/mysql
+
+  setup:
+    build:
+      context: .
+      dockerfile: docker/wordpress/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      WP_DIR: /var/www/html
+      WP_URL: ${WP_URL:-http://localhost:8080}
+      DB_NAME: ${MYSQL_DATABASE:-wordpress}
+      DB_USER: root
+      DB_PASS: ${MYSQL_ROOT_PASSWORD:-psy_local_root}
+      DB_HOST: db
+      WP_VERSION: ${WP_VERSION:-7.2}
+      WOO_VERSION: ${WOO_VERSION:-11.4.1}
+      WP_ADMIN_USER: ${WP_ADMIN_USER:-admin}
+      WP_ADMIN_PASS: ${WP_ADMIN_PASS:-AdminPass!2026}
+      WP_ADMIN_EMAIL: ${WP_ADMIN_EMAIL:-admin@example.test}
+      WP_CLI_PHAR: /usr/local/bin/wp-cli.phar
+    entrypoint: ["/bin/bash", "/repo/tests/bin/setup-wordpress.sh"]
+    volumes:
+      - wp_data:/var/www/html
+      - ./:/repo:ro
+    restart: "no"
+
+  wordpress:
+    build:
+      context: .
+      dockerfile: docker/wordpress/Dockerfile
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+    ports:
+      - "${WP_PORT:-8080}:80"
+    environment:
+      WP_CLI_PHAR: /usr/local/bin/wp-cli.phar
+    volumes:
+      - wp_data:/var/www/html
+      - ./theme/psychology-platform:/var/www/html/wp-content/themes/psychology-platform
+      - ./plugins/psychology-assessments:/var/www/html/wp-content/plugins/psychology-assessments
+      - ./plugins/psychology-reports:/var/www/html/wp-content/plugins/psychology-reports
+      - ./plugins/psychology-couples:/var/www/html/wp-content/plugins/psychology-couples
+    restart: unless-stopped
+
+volumes:
+  db_data:
+  wp_data:

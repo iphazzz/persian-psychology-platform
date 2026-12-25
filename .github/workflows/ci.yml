@@ -1,0 +1,276 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint (PHP ${{ matrix.php }}, JS, shell)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        php: [ '8.1', '8.2', '8.3' ]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+
+      - name: Lint every PHP file
+        run: |
+          set -o pipefail
+          find theme plugins tests bin -name '*.php' -not -path '*/node_modules/*' -print0 | xargs -0 -n1 -P4 php -l
+
+      - name: Check shell scripts
+        run: |
+          shopt -s nullglob
+          for script in bin/*.sh tests/bin/*.sh docker/*.sh; do
+            echo "bash -n $script"
+            bash -n "$script"
+          done
+
+      - name: Set up Node for JS syntax checks
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Check JavaScript syntax
+        run: |
+          find theme plugins tests/e2e -name '*.js' -not -path '*/node_modules/*' -print0 | xargs -0 -n1 node --check
+
+  unit:
+    name: PHPUnit (WordPress 7.2 test suite)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    env:
+      WP_CORE_DIR: /tmp/wordpress
+      WP_TESTS_DB_NAME: wordpress_test
+      WP_TESTS_DB_USER: root
+      WP_TESTS_DB_PASS: root
+      WP_TESTS_DB_HOST: 127.0.0.1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, intl, openssl, mysqli, pdo_mysql, zip, gd, curl, xml, dom, simplexml, bcmath, exif, fileinfo
+          tools: composer
+          coverage: none
+
+      - name: Download WordPress core
+        run: |
+          mkdir -p /tmp/wordpress
+          curl -fsSL https://downloads.wordpress.org/release/wordpress-7.2.tar.gz -o /tmp/wordpress-core.tar.gz
+          tar --strip-components=1 -xzf /tmp/wordpress-core.tar.gz -C /tmp/wordpress
+
+      - name: Create test database
+        run: |
+          php -r '$m = new mysqli("127.0.0.1", "root", "root"); if ($m->connect_error) { fwrite(STDERR, $m->connect_error . PHP_EOL); exit(1); } if (!$m->query("CREATE DATABASE IF NOT EXISTS wordpress_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")) { fwrite(STDERR, $m->error . PHP_EOL); exit(1); }'
+
+      - name: Install Composer dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Run PHPUnit
+        run: vendor/bin/phpunit --configuration phpunit.xml.dist
+
+  integration:
+    name: WordPress + WooCommerce integration and browser E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: wordpress
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    env:
+      WP_DIR: /tmp/wordpress
+      WP_URL: http://127.0.0.1:8080
+      WP_BASE_URL: http://127.0.0.1:8080
+      WP_VERSION: '7.2'
+      WOO_VERSION: '11.4.1'
+      DB_NAME: wordpress
+      DB_USER: root
+      DB_PASS: root
+      DB_HOST: 127.0.0.1
+      WP_ADMIN_USER: e2eadmin
+      WP_ADMIN_PASS: AdminPass!2026
+      WP_ADMIN_EMAIL: admin@example.test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, intl, openssl, mysqli, pdo_mysql, zip, gd, curl, xml, dom, simplexml, bcmath, exif, fileinfo
+          coverage: none
+
+      - name: Provision WordPress, WooCommerce, theme, plugins and demo content
+        run: bash tests/bin/setup-wordpress.sh
+
+      - name: Seed E2E fixtures
+        run: php /tmp/wp-cli.phar --path=/tmp/wordpress --allow-root eval-file tests/bin/seed-test-fixtures.php
+
+      - name: Run API-level integration checks
+        run: php /tmp/wp-cli.phar --path=/tmp/wordpress --allow-root eval-file tests/bin/integration-checks.php
+
+      - name: Run capability-gated privacy checks
+        run: php tests/bin/privacy-checks.php
+
+      - name: Start PHP web server
+        run: |
+          PHP_CLI_SERVER_WORKERS=4 nohup php -S 127.0.0.1:8080 -t /tmp/wordpress "$GITHUB_WORKSPACE/tests/bin/router.php" > /tmp/php-server.log 2>&1 &
+          echo $! > /tmp/php-server.pid
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8080/ >/dev/null 2>&1; then
+              echo "PHP server is responding"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "PHP server did not start"
+          cat /tmp/php-server.log || true
+          exit 1
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Playwright and Chromium
+        working-directory: tests/e2e
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Run browser E2E tests
+        working-directory: tests/e2e
+        env:
+          WP_BASE_URL: http://127.0.0.1:8080
+        run: npx playwright test
+
+      - name: Collect logs
+        if: always()
+        run: |
+          mkdir -p tests/e2e/test-results/logs
+          cp /tmp/php-server.log tests/e2e/test-results/logs/php-server.log 2>/dev/null || true
+          cp /tmp/psy-mails.log tests/e2e/test-results/logs/psy-mails.log 2>/dev/null || true
+          cp /tmp/wordpress/wp-content/debug.log tests/e2e/test-results/logs/wp-debug.log 2>/dev/null || true
+
+      - name: Show server and WordPress logs on failure
+        if: failure()
+        run: |
+          echo "=== php-server.log (tail) ==="
+          tail -n 150 /tmp/php-server.log || true
+          echo "=== WordPress debug.log (tail) ==="
+          tail -n 200 /tmp/wordpress/wp-content/debug.log || true
+
+      - name: Upload E2E artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-artifacts
+          path: |
+            tests/e2e/screenshots
+            tests/e2e/playwright-report
+            tests/e2e/test-results
+          if-no-files-found: ignore
+          retention-days: 14
+
+  package:
+    name: Build installable ZIP archives
+    needs: [ lint, unit ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: zip, mbstring, openssl, xml, fileinfo
+          coverage: none
+
+      - name: Ensure zip utilities
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq zip unzip >/dev/null
+
+      - name: Build archives with the shell builder
+        run: bash bin/build-zips.sh
+
+      - name: Verify archive contents
+        run: |
+          for archive in dist/*.zip; do unzip -tq "$archive"; done
+          unzip -l dist/psychology-platform.zip | grep -q 'psychology-platform/style.css'
+          unzip -l dist/psychology-platform.zip | grep -q 'psychology-platform/functions.php'
+          unzip -l dist/psychology-platform.zip | grep -q 'psychology-platform/assets/fonts/Vazirmatn-Variable.woff2'
+          for slug in psychology-assessments psychology-reports psychology-couples; do
+            unzip -l "dist/$slug.zip" | grep -q "$slug/$slug.php"
+          done
+          cat dist/SHA256SUMS.txt
+
+      - name: Verify PHP ZipArchive fallback builder
+        run: |
+          rm -rf dist
+          php bin/package.php
+          for archive in dist/*.zip; do unzip -tq "$archive"; done
+
+      - name: Rebuild final archives with checksums
+        run: |
+          rm -rf dist
+          bash bin/build-zips.sh
+          cat dist/SHA256SUMS.txt
+
+      - name: Upload ZIP artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: psychology-platform-zips
+          path: |
+            dist/psychology-platform.zip
+            dist/psychology-assessments.zip
+            dist/psychology-reports.zip
+            dist/psychology-couples.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30

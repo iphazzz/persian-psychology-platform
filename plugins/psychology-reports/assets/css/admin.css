@@ -1,0 +1,55 @@
+/* Admin report screens */
+.psy-admin-wrap .psy-admin-table {
+    margin-block-start: 1rem;
+}
+
+.psy-admin-wrap .psy-admin-filter {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-block: 1rem;
+}
+
+.psy-admin-badge {
+    background: #fbf1df;
+    border: 1px solid #e7cfa3;
+    border-radius: 999px;
+    color: #74551f;
+    display: inline-block;
+    font-size: 11px;
+    line-height: 1.6;
+    margin-inline-start: 0.35rem;
+    padding: 0 0.5rem;
+}
+
+.psy-admin-report-preview .psy-report {
+    margin-block-start: 1rem;
+    max-inline-size: 100%;
+}
+
+.psy-admin-report-preview .psy-report__sheet {
+    margin-inline: 0;
+    max-inline-size: 980px;
+}
+
+@media print {
+    .psy-admin-wrap > h1,
+    .psy-admin-wrap > .button,
+    .psy-admin-wrap > .description,
+    .psy-admin-wrap > .notice,
+    #adminmenumain,
+    #wpfooter {
+        display: none !important;
+    }
+
+    #wpcontent,
+    #wpbody-content {
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .psy-admin-report-preview .psy-report__toolbar {
+        display: none !important;
+    }
+}

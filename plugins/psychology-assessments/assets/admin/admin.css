@@ -1,0 +1,306 @@
+/* Platform admin interface */
+.psy-admin-wrap {
+    max-width: 1320px;
+}
+
+.psy-admin-wrap h1 {
+    font-weight: 800;
+}
+
+.psy-admin-wrap .description {
+    line-height: 1.8;
+}
+
+.psy-admin-filter {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-block: 1rem 1.2rem;
+}
+
+.psy-admin-table {
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.psy-admin-table td,
+.psy-admin-table th {
+    vertical-align: top;
+}
+
+.psy-inline-action {
+    display: inline-block;
+    margin: 2px;
+}
+
+.psy-row-actions-cell {
+    white-space: normal;
+}
+
+.psy-admin-pill {
+    background: #f0efec;
+    border: 1px solid #d5d2ca;
+    border-radius: 999px;
+    color: #505b55;
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.7;
+    padding: 0 0.55rem;
+}
+
+.psy-admin-pill--green {
+    background: #e9f3ec;
+    border-color: #bfd6c6;
+    color: #2e5942;
+}
+
+.psy-admin-pill--amber {
+    background: #fbf2df;
+    border-color: #e6cfa2;
+    color: #74551f;
+}
+
+.psy-admin-two-col {
+    align-items: start;
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    margin-block-start: 1rem;
+}
+
+.psy-admin-side-card {
+    background: #fff;
+    border: 1px solid #dcdcda;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px -20px rgba(0, 0, 0, 0.25);
+    padding: 1rem 1.15rem;
+}
+
+.psy-admin-side-card h2 {
+    margin-block-start: 0;
+}
+
+.psy-admin-form .psy-admin-panel {
+    background: #fff;
+    border: 1px solid #dcdcda;
+    border-radius: 14px;
+    margin-block: 1.25rem;
+    padding: 1.25rem 1.35rem 1.45rem;
+}
+
+.psy-admin-panel > h2 {
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-block-start: 0;
+}
+
+.psy-admin-panel__head {
+    align-items: flex-start;
+    display: flex;
+    gap: 1rem;
+    justify-content: space-between;
+    margin-block-end: 0.75rem;
+}
+
+.psy-admin-grid {
+    display: grid;
+    gap: 0.9rem 1rem;
+    margin-block-end: 0.9rem;
+}
+
+.psy-admin-grid--2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.psy-admin-grid--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.psy-admin-grid--4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.psy-admin-form label > span,
+.psy-admin-field-full > span {
+    display: block;
+    font-weight: 600;
+    margin-block-end: 0.3rem;
+}
+
+.psy-admin-form label small {
+    color: #646d68;
+    display: block;
+    line-height: 1.7;
+    margin-block-start: 0.3rem;
+}
+
+.psy-admin-field-full {
+    display: block;
+    margin-block-end: 0.9rem;
+}
+
+.psy-admin-inline-field {
+    align-items: center;
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    margin-block-end: 1rem;
+}
+
+.psy-admin-inline-field > span {
+    margin: 0 !important;
+}
+
+.psy-admin-checks {
+    display: grid;
+    gap: 0.45rem;
+    margin-block: 0.5rem 0.85rem;
+}
+
+.psy-admin-checks label {
+    align-items: flex-start;
+    display: flex;
+    gap: 0.4rem;
+    line-height: 1.7;
+}
+
+.psy-required {
+    color: #b32d2e;
+}
+
+.psy-admin-repeater {
+    margin-block-start: 0.6rem;
+}
+
+.psy-admin-repeater--nested {
+    background: #f6f7f7;
+    border: 1px solid #dcdcda;
+    border-radius: 10px;
+    margin-block-start: 0.5rem;
+    padding: 0.75rem;
+}
+
+.psy-repeater__row {
+    background: #fafaf9;
+    border: 1px solid #d9d9d6;
+    border-radius: 10px;
+    margin-block-end: 0.8rem;
+    padding: 0.9rem 1rem;
+}
+
+.psy-question-row {
+    border-inline-start: 3px solid #6f8b7b;
+}
+
+.psy-band-row {
+    border-inline-start: 3px solid #b28c4d;
+}
+
+.psy-option-row {
+    align-items: end;
+    background: #fff;
+    display: grid;
+    gap: 0.6rem;
+    grid-template-columns: minmax(0, 1fr) 130px auto;
+    margin-block-end: 0.5rem;
+    padding: 0.55rem 0.65rem;
+}
+
+.psy-option-row label > span {
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.psy-repeater__row-head {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    justify-content: space-between;
+    margin-block-end: 0.7rem;
+}
+
+.psy-row-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 0.75rem;
+}
+
+.psy-question-options {
+    border-block-start: 1px dashed #d4d4d0;
+    margin-block-start: 0.7rem;
+    padding-block-start: 0.75rem;
+}
+
+.psy-question-options h4 {
+    margin: 0 0 0.4rem;
+}
+
+.psy-version-history > summary {
+    cursor: pointer;
+    font-size: 13px;
+    line-height: 1.8;
+    padding: 0.25rem 0;
+}
+
+.psy-version-history[open] > summary {
+    margin-block-end: 0.6rem;
+}
+
+.psy-version-history .psy-admin-table {
+    margin-block-start: 0.6rem;
+}
+
+.psy-admin-savebar {
+    align-items: center;
+    background: #fff;
+    border: 1px solid #dcdcda;
+    border-radius: 14px;
+    bottom: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem 1rem;
+    padding: 0.9rem 1.1rem;
+    position: sticky;
+    z-index: 5;
+}
+
+.psy-admin-session-meta {
+    margin-block: 1rem;
+}
+
+.psy-audit-meta {
+    display: inline-block;
+    font-size: 11px;
+    max-width: 420px;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.psy-admin-report-preview {
+    max-width: 1120px;
+}
+
+@media (max-width: 960px) {
+    .psy-admin-two-col,
+    .psy-admin-grid--3,
+    .psy-admin-grid--4 {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .psy-admin-grid--2 {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 782px) {
+    .psy-option-row {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .psy-admin-savebar {
+        position: static;
+    }
+}

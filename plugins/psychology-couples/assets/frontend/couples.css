@@ -1,0 +1,777 @@
+/* Couples invitations, status timeline and shared report */
+.psy-couples {
+    --pc-ink: var(--color-ink, #24332b);
+    --pc-muted: var(--color-muted, #627269);
+    --pc-sage: var(--color-sage, #6f8b7b);
+    --pc-sage-deep: var(--color-sage-deep, #3f5d4d);
+    --pc-sage-soft: var(--color-sage-soft, #e8efe9);
+    --pc-paper: var(--color-paper, #f8f5ed);
+    --pc-surface: var(--color-surface, #fffdf7);
+    --pc-cream: var(--color-cream, #f2ecdf);
+    --pc-clay: var(--color-clay, #b8735a);
+    --pc-line: var(--color-line, #dfd9cb);
+}
+
+.psy-couples-header {
+    align-items: flex-end;
+    border-block-end: 1px solid var(--pc-line);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 1.5rem;
+    justify-content: space-between;
+    margin-block-end: 1.75rem;
+    padding-block: 0.5rem 1.6rem;
+}
+
+.psy-couples-header h1 {
+    font-size: clamp(1.75rem, 4vw, 2.6rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.45;
+    margin-block-end: 0.5rem;
+}
+
+.psy-couples-header p:not(.psy-eyebrow) {
+    color: var(--pc-muted);
+    margin: 0;
+    max-inline-size: 68ch;
+}
+
+.psy-couples-section {
+    margin-block-end: 2.2rem;
+}
+
+.psy-section-subtitle {
+    color: var(--pc-muted);
+    font-size: 0.86rem;
+    margin: 0.25rem 0 0;
+    max-inline-size: 70ch;
+}
+
+.psy-couples-grid {
+    display: grid;
+    gap: 0.9rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.psy-couple-card {
+    align-items: stretch;
+    background: var(--pc-surface);
+    border: 1px solid var(--pc-line);
+    border-radius: 20px;
+    border-start-start-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    justify-content: space-between;
+    padding: 1.15rem 1.2rem;
+}
+
+.psy-couple-card__body h3 {
+    font-size: 1.02rem;
+    font-weight: 800;
+    line-height: 1.65;
+    margin: 0 0 0.3rem;
+}
+
+.psy-couple-card__body p {
+    color: var(--pc-muted);
+    font-size: 0.82rem;
+    margin: 0 0 0.3rem;
+}
+
+.psy-couple-card__note {
+    border-block-start: 1px dashed var(--pc-line);
+    margin-block-start: 0.65rem !important;
+    padding-block-start: 0.65rem;
+}
+
+.psy-couples-list {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.psy-couple-row {
+    align-items: center;
+    background: var(--pc-surface);
+    border: 1px solid var(--pc-line);
+    border-radius: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.9rem 1.25rem;
+    justify-content: space-between;
+    padding: 1rem 1.15rem;
+}
+
+.psy-couple-row__main {
+    align-items: flex-start;
+    display: flex;
+    gap: 0.7rem;
+    min-inline-size: 0;
+}
+
+.psy-couple-row__main h3 {
+    font-size: 0.98rem;
+    font-weight: 800;
+    line-height: 1.65;
+    margin: 0 0 0.25rem;
+}
+
+.psy-couple-row__main p {
+    align-items: center;
+    color: var(--pc-muted);
+    display: flex;
+    flex-wrap: wrap;
+    font-size: 0.8rem;
+    gap: 0.25rem 0.5rem;
+    margin: 0 0 0.15rem;
+}
+
+.psy-status-dot {
+    background: #b9b3a6;
+    border-radius: 50%;
+    flex: 0 0 auto;
+    height: 0.7rem;
+    margin-block-start: 0.55rem;
+    width: 0.7rem;
+}
+
+.psy-status-dot--waiting {
+    background: var(--pc-clay);
+}
+
+.psy-status-dot--active {
+    background: #b28c4d;
+}
+
+.psy-status-dot--done {
+    background: var(--pc-sage-deep);
+}
+
+.psy-status-dot--muted {
+    background: #b9b3a6;
+}
+
+.psy-couple-row__actions {
+    align-items: stretch;
+    display: flex;
+    flex: 1 1 260px;
+    flex-direction: column;
+    gap: 0.5rem;
+    max-inline-size: 440px;
+}
+
+.psy-meta-sep {
+    color: #8a938d;
+}
+
+.psy-inline-actions {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.65rem;
+    justify-content: flex-end;
+}
+
+.psy-inline-form {
+    display: inline-flex;
+    margin: 0;
+}
+
+.psy-copy-box {
+    background: var(--pc-paper);
+    border: 1px solid var(--pc-line);
+    border-radius: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    padding: 0.5rem;
+}
+
+.psy-copy-box__input {
+    background: var(--pc-surface);
+    border: 1px solid var(--pc-line);
+    border-radius: 9px;
+    color: var(--pc-ink);
+    flex: 1 1 180px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.72rem;
+    min-inline-size: 0;
+    padding: 0.45rem 0.6rem;
+}
+
+.psy-copy-status {
+    color: var(--pc-sage-deep);
+    flex: 1 1 100%;
+    font-size: 0.76rem;
+    min-block-size: 0;
+}
+
+.psy-copy-status:empty {
+    display: none;
+}
+
+.psy-single-card,
+.psy-couples-auth-card {
+    background: var(--pc-surface);
+    border: 1px solid var(--pc-line);
+    border-radius: 24px;
+    border-start-start-radius: 8px;
+    margin-inline: auto;
+    max-inline-size: 680px;
+    padding: clamp(1.3rem, 4vw, 2.2rem);
+    text-align: center;
+}
+
+.psy-couples-auth-card {
+    margin-block: 1rem;
+}
+
+.psy-couples-auth-card h1,
+.psy-single-card h1 {
+    font-size: clamp(1.5rem, 3.6vw, 2.05rem);
+    font-weight: 800;
+    line-height: 1.5;
+    margin-block: 0.55rem 0.65rem;
+}
+
+.psy-couples-auth-card p,
+.psy-single-card p {
+    color: var(--pc-muted);
+    margin-inline: auto;
+    max-inline-size: 56ch;
+}
+
+.psy-auth-icon {
+    align-items: center;
+    background: var(--pc-sage-soft);
+    border-radius: 50%;
+    color: var(--pc-sage-deep);
+    display: inline-flex;
+    height: 4rem;
+    justify-content: center;
+    width: 4rem;
+}
+
+.psy-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    justify-content: center;
+    margin-block-start: 1.1rem;
+}
+
+.psy-app-hero .psy-hero-actions {
+    justify-content: flex-start;
+}
+
+.psy-couples-steps {
+    margin-block-end: 1.5rem;
+}
+
+.psy-couples-steps h2 {
+    font-size: clamp(1.25rem, 2.8vw, 1.6rem);
+    font-weight: 800;
+    margin-block-end: 1rem;
+}
+
+.psy-couple-step-grid {
+    counter-reset: psy-couple-step;
+    display: grid;
+    gap: 0.85rem;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.psy-couple-step-grid li {
+    background: var(--pc-paper);
+    border: 1px solid var(--pc-line);
+    border-radius: 18px;
+    counter-increment: psy-couple-step;
+    padding: 1rem;
+    position: relative;
+}
+
+.psy-couple-step-grid li::before {
+    align-items: center;
+    background: var(--pc-sage-soft);
+    border-radius: 50%;
+    color: var(--pc-sage-deep);
+    content: counter(psy-couple-step, persian);
+    display: flex;
+    font-size: 0.8rem;
+    font-weight: 800;
+    height: 1.8rem;
+    justify-content: center;
+    margin-block-end: 0.65rem;
+    width: 1.8rem;
+}
+
+.psy-couple-step-grid strong {
+    display: block;
+    font-size: 0.9rem;
+    margin-block-end: 0.25rem;
+}
+
+.psy-couple-step-grid span {
+    color: var(--pc-muted);
+    display: block;
+    font-size: 0.8rem;
+    line-height: 1.8;
+}
+
+.psy-couples-privacy {
+    margin-block-start: 1rem;
+}
+
+.psy-app .psy-callout--info {
+    background: var(--pc-sage-soft, #e8efe9);
+    border: 1px solid #c9dbcf;
+    color: #2f4d40;
+}
+
+/* Invitation acceptance / status layout */
+.psy-invite-layout {
+    align-items: start;
+    display: grid;
+    gap: 1.6rem;
+    grid-template-columns: minmax(0, 1fr) minmax(290px, 355px);
+}
+
+.psy-invite-main h1 {
+    font-size: clamp(1.6rem, 3.8vw, 2.35rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.5;
+    margin-block-end: 0.75rem;
+    max-inline-size: 28ch;
+}
+
+.psy-invite-lead {
+    color: #44534b;
+    font-size: 0.96rem;
+    margin-block-end: 1.2rem;
+}
+
+.psy-invite-aside .psy-action-card {
+    position: sticky;
+    top: 1.5rem;
+}
+
+.psy-consent-box {
+    background: var(--pc-surface);
+    border: 1px solid var(--pc-line);
+    border-radius: 20px;
+    margin-block-start: 1rem;
+    padding: 1.2rem 1.25rem;
+}
+
+.psy-consent-box h2 {
+    font-size: 1.08rem;
+    font-weight: 800;
+    margin-block-end: 0.65rem;
+}
+
+.psy-consent-text {
+    color: #44534b;
+    font-size: 0.9rem;
+    margin-block-end: 0.85rem;
+}
+
+.psy-consent-check {
+    align-items: flex-start;
+    color: #d5e2d9;
+    display: flex;
+    font-size: 0.8rem;
+    gap: 0.45rem;
+    line-height: 1.8;
+    margin-block-end: 0.85rem;
+}
+
+.psy-consent-check input {
+    flex: 0 0 auto;
+    margin-block-start: 0.32rem;
+}
+
+.psy-couple-card .psy-consent-check {
+    color: #3c4b43;
+    font-size: 0.77rem;
+    margin-block-end: 0.65rem;
+}
+
+.psy-side-form {
+    margin-block-start: 0.75rem;
+}
+
+.psy-btn--ghost-light {
+    background: transparent;
+    border-color: rgba(255, 255, 255, 0.4);
+    color: #f8f4e9 !important;
+}
+
+.psy-btn--ghost-light:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: #fffdf7;
+}
+
+.psy-btn--danger-outline {
+    background: transparent;
+    border-color: #d9a99b;
+    color: #8f3f2e !important;
+}
+
+.psy-btn--danger-outline:hover {
+    background: #fbeeea;
+    border-color: #b8735a;
+}
+
+/* Timeline */
+.psy-timeline-card,
+.psy-couple-action-card,
+.psy-withdraw-card {
+    background: var(--pc-surface);
+    border: 1px solid var(--pc-line);
+    border-radius: 20px;
+    margin-block-end: 1rem;
+    padding: 1.2rem 1.25rem;
+}
+
+.psy-timeline-card h2,
+.psy-couple-action-card h2,
+.psy-withdraw-card h2 {
+    font-size: 1.08rem;
+    font-weight: 800;
+    margin-block-end: 0.75rem;
+}
+
+.psy-couple-action-card p,
+.psy-withdraw-card p {
+    color: var(--pc-muted);
+    font-size: 0.88rem;
+}
+
+.psy-timeline {
+    display: grid;
+    gap: 0.9rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.psy-timeline li {
+    display: flex;
+    gap: 0.75rem;
+    position: relative;
+}
+
+.psy-timeline li:not(:last-child)::after {
+    background: var(--pc-line);
+    content: "";
+    inset-block: 1.3rem -0.75rem;
+    inset-inline-start: 0.46rem;
+    position: absolute;
+    width: 1px;
+}
+
+.psy-timeline__marker {
+    background: var(--pc-surface);
+    border: 2px solid #c9c2b4;
+    border-radius: 50%;
+    flex: 0 0 auto;
+    height: 0.95rem;
+    margin-block-start: 0.35rem;
+    position: relative;
+    width: 0.95rem;
+    z-index: 1;
+}
+
+.psy-timeline .is-done .psy-timeline__marker {
+    background: var(--pc-sage-deep);
+    border-color: var(--pc-sage-deep);
+}
+
+.psy-timeline .is-active .psy-timeline__marker {
+    background: var(--pc-surface);
+    border-color: var(--pc-clay);
+    box-shadow: 0 0 0 4px rgba(184, 115, 90, 0.14);
+}
+
+.psy-timeline .is-muted {
+    opacity: 0.62;
+}
+
+.psy-timeline strong {
+    display: block;
+    font-size: 0.92rem;
+    line-height: 1.7;
+}
+
+.psy-timeline p {
+    color: var(--pc-muted);
+    font-size: 0.82rem;
+    margin: 0.1rem 0 0;
+}
+
+.psy-completed-card {
+    align-items: center;
+    background: #223a30;
+    border-radius: 20px;
+    color: #f8f4e9;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.9rem 1.1rem;
+    margin-block-end: 1rem;
+    padding: 1.2rem 1.3rem;
+}
+
+.psy-completed-card__icon {
+    align-items: center;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 50%;
+    color: #d5e2d9;
+    display: inline-flex;
+    flex: 0 0 auto;
+    height: 3.1rem;
+    justify-content: center;
+    width: 3.1rem;
+}
+
+.psy-completed-card > div {
+    flex: 1 1 240px;
+}
+
+.psy-completed-card h2 {
+    color: #fffdf7;
+    font-size: 1.1rem;
+    font-weight: 800;
+    margin: 0 0 0.2rem;
+}
+
+.psy-completed-card p {
+    color: #c7d7cc;
+    font-size: 0.84rem;
+    margin: 0;
+}
+
+.psy-completed-card .psy-btn--primary {
+    background: #f6f0e3;
+    color: #223a30 !important;
+}
+
+/* Post-report CTA on individual results */
+.psy-couple-cta {
+    align-items: center;
+    background: var(--color-paper, #f8f5ed);
+    border: 1px solid var(--color-line, #dfd9cb);
+    border-radius: 18px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.1rem;
+    justify-content: space-between;
+    margin-block-start: 1rem;
+    padding: 1rem 1.15rem;
+}
+
+.psy-couple-cta strong {
+    display: block;
+    font-size: 0.96rem;
+    margin-block-end: 0.15rem;
+}
+
+.psy-couple-cta p {
+    color: var(--color-muted, #627269);
+    font-size: 0.82rem;
+    margin: 0;
+}
+
+/* Couples report */
+.psy-couple-report .psy-cd-list {
+    display: grid;
+    gap: 0.9rem;
+    margin-block-start: 1rem;
+}
+
+.psy-cd {
+    background: var(--r-paper, #f8f5ed);
+    border: 1px solid var(--r-line, #dfd9cb);
+    border-radius: 18px;
+    padding: 1rem 1.1rem;
+}
+
+.psy-cd--different {
+    border-inline-start: 3px solid #c49a63;
+}
+
+.psy-cd--shared {
+    border-inline-start: 3px solid #6f8b7b;
+}
+
+.psy-cd__head {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: space-between;
+    margin-block-end: 0.8rem;
+}
+
+.psy-cd__head h3 {
+    font-size: 1rem;
+    font-weight: 800;
+    margin: 0;
+}
+
+.psy-cd__flag {
+    background: var(--r-surface, #fffdf7);
+    border: 1px solid var(--r-line, #dfd9cb);
+    border-radius: 999px;
+    color: #4c5a53;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.1rem 0.6rem;
+}
+
+.psy-cd--shared .psy-cd__flag {
+    background: #e7f0ea;
+    border-color: #bdd2c4;
+    color: #2f5944;
+}
+
+.psy-cd--different .psy-cd__flag {
+    background: #fbf2df;
+    border-color: #e6cfa2;
+    color: #74551f;
+}
+
+.psy-cd__rows {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.psy-cd__person-head {
+    align-items: baseline;
+    display: flex;
+    gap: 0.75rem;
+    justify-content: space-between;
+    margin-block-end: 0.25rem;
+}
+
+.psy-cd__person-head span {
+    color: #3c4b43;
+    font-size: 0.84rem;
+    font-weight: 600;
+}
+
+.psy-cd__person-head strong {
+    color: var(--r-sage-deep, #3f5d4d);
+    font-size: 0.82rem;
+}
+
+.psy-cd__track {
+    background: #e5e0d4;
+    border-radius: 999px;
+    height: 0.55rem;
+    overflow: hidden;
+}
+
+.psy-cd__fill {
+    border-radius: inherit;
+    display: block;
+    height: 100%;
+}
+
+.psy-cd__fill--a {
+    background: var(--r-sage-deep, #3f5d4d);
+}
+
+.psy-cd__fill--b {
+    background: #b8735a;
+}
+
+.psy-cd__band {
+    color: var(--r-muted, #627269);
+    display: inline-block;
+    font-size: 0.72rem;
+    margin-block-start: 0.25rem;
+}
+
+.psy-cd__text {
+    border-block-start: 1px dashed var(--r-line, #dfd9cb);
+    color: #47564e;
+    font-size: 0.86rem;
+    margin: 0.75rem 0 0;
+    padding-block-start: 0.65rem;
+}
+
+.psy-couple-insights {
+    display: grid;
+    gap: 0.9rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.psy-couple-insight {
+    background: var(--r-paper, #f8f5ed);
+    border: 1px solid var(--r-line, #dfd9cb);
+    border-radius: 18px;
+    padding: 1rem 1.1rem;
+}
+
+.psy-couple-insight h3 {
+    font-size: 0.96rem;
+    font-weight: 800;
+    margin: 0;
+}
+
+@media (max-width: 960px) {
+    .psy-couple-step-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .psy-invite-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .psy-invite-aside .psy-action-card {
+        position: static;
+    }
+}
+
+@media (max-width: 680px) {
+    .psy-couples-grid,
+    .psy-couple-insights {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .psy-couple-step-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .psy-couple-row {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .psy-couple-row__actions {
+        max-inline-size: none;
+    }
+
+    .psy-inline-actions {
+        justify-content: flex-start;
+    }
+}
+
+@media print {
+    .psy-couple-report .psy-report__toolbar,
+    .psy-couple-cta {
+        display: none !important;
+    }
+
+    .psy-cd,
+    .psy-couple-insight,
+    .psy-completed-card {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+}

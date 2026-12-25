@@ -1,0 +1,21 @@
+# Dependencies and generated files
+/vendor/
+/node_modules/
+/dist/
+/tests/e2e/node_modules/
+/tests/e2e/playwright-report/
+/tests/e2e/test-results/
+/tests/e2e/screenshots/
+.phpunit.result.cache
+.phpunit.cache/
+*.log
+.DS_Store
+Thumbs.db
+
+# Local secrets and environment files (never commit real credentials)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+wp-config.php

@@ -1,0 +1,164 @@
+#!/usr/bin/env bash
+# Provision a reproducible WordPress + WooCommerce site for integration/E2E testing
+# or a local Docker preview.
+#
+# Environment variables (all optional):
+#   WP_DIR (default /tmp/wordpress)      WordPress core directory
+#   WP_URL (default http://127.0.0.1:8080)
+#   WP_VERSION (default 7.2)             WordPress core version
+#   WOO_VERSION (default 11.4.1)         WooCommerce plugin version
+#   DB_NAME / DB_USER / DB_PASS / DB_HOST / DB_PREFIX
+#   WP_ADMIN_USER / WP_ADMIN_PASS / WP_ADMIN_EMAIL
+#   WP_CLI_PHAR (default /tmp/wp-cli.phar)
+#   SKIP_DOWNLOAD=1                      Do not download WordPress core if missing
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+
+WP_DIR="${WP_DIR:-/tmp/wordpress}"
+WP_URL="${WP_URL:-http://127.0.0.1:8080}"
+WP_VERSION="${WP_VERSION:-7.2}"
+WOO_VERSION="${WOO_VERSION:-11.4.1}"
+DB_NAME="${DB_NAME:-wordpress}"
+DB_USER="${DB_USER:-root}"
+DB_PASS="${DB_PASS:-root}"
+DB_HOST="${DB_HOST:-127.0.0.1}"
+DB_PREFIX="${DB_PREFIX:-wp_}"
+WP_ADMIN_USER="${WP_ADMIN_USER:-e2eadmin}"
+WP_ADMIN_PASS="${WP_ADMIN_PASS:-AdminPass!2026}"
+WP_ADMIN_EMAIL="${WP_ADMIN_EMAIL:-admin@example.test}"
+WP_CLI_PHAR="${WP_CLI_PHAR:-/tmp/wp-cli.phar}"
+
+log() {
+  printf '==> %s\n' "$1"
+}
+
+if [ ! -f "$WP_DIR/wp-settings.php" ]; then
+  if [ "${SKIP_DOWNLOAD:-0}" = "1" ]; then
+    echo "WordPress core not found at $WP_DIR and SKIP_DOWNLOAD=1" >&2
+    exit 1
+  fi
+  log "Downloading WordPress ${WP_VERSION}"
+  mkdir -p "$WP_DIR"
+  curl -fsSL "https://downloads.wordpress.org/release/wordpress-${WP_VERSION}.tar.gz" -o /tmp/psy-wordpress-core.tar.gz
+  tar --strip-components=1 -xzf /tmp/psy-wordpress-core.tar.gz -C "$WP_DIR"
+  rm -f /tmp/psy-wordpress-core.tar.gz
+fi
+
+if [ ! -f "$WP_CLI_PHAR" ]; then
+  log "Downloading WP-CLI"
+  curl -fsSL "https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar" -o "$WP_CLI_PHAR"
+  chmod +x "$WP_CLI_PHAR"
+fi
+
+wp() {
+  php "$WP_CLI_PHAR" --path="$WP_DIR" --allow-root "$@"
+}
+
+if [ ! -f "$WP_DIR/wp-config.php" ]; then
+  log "Writing wp-config.php"
+  wp config create \
+    --dbname="$DB_NAME" \
+    --dbuser="$DB_USER" \
+    --dbpass="$DB_PASS" \
+    --dbhost="$DB_HOST" \
+    --dbprefix="$DB_PREFIX" \
+    --skip-check
+fi
+
+wp config set WP_DEBUG true --raw >/dev/null
+wp config set WP_DEBUG_LOG true --raw >/dev/null
+wp config set WP_DEBUG_DISPLAY false --raw >/dev/null
+wp config set DISABLE_WP_CRON true --raw >/dev/null
+wp config set AUTOMATIC_UPDATER_DISABLED true --raw >/dev/null
+wp config set WP_ENVIRONMENT_TYPE local >/dev/null
+wp config set FS_METHOD direct >/dev/null
+
+wp db create >/dev/null 2>&1 || true
+
+if ! wp core is-installed >/dev/null 2>&1; then
+  log "Installing WordPress at ${WP_URL}"
+  wp core install \
+    --url="$WP_URL" \
+    --title="آرام‌نگار" \
+    --admin_user="$WP_ADMIN_USER" \
+    --admin_password="$WP_ADMIN_PASS" \
+    --admin_email="$WP_ADMIN_EMAIL" \
+    --skip-email
+fi
+
+log "Configuring locale, timezone and permalinks"
+wp option update timezone_string "Asia/Tehran" >/dev/null
+wp option update blog_public 1 >/dev/null
+wp language core install fa_IR --activate >/dev/null 2>&1 || echo "Warning: Persian core language pack could not be installed; continuing without it."
+wp rewrite structure '/%postname%/' --hard >/dev/null 2>&1 || true
+
+log "Copying theme and plugins from the repository"
+rm -rf "$WP_DIR/wp-content/themes/psychology-platform"
+cp -R "$REPO_ROOT/theme/psychology-platform" "$WP_DIR/wp-content/themes/psychology-platform"
+for slug in psychology-assessments psychology-reports psychology-couples; do
+  rm -rf "$WP_DIR/wp-content/plugins/$slug"
+  cp -R "$REPO_ROOT/plugins/$slug" "$WP_DIR/wp-content/plugins/$slug"
+done
+
+if ! wp plugin is-installed woocommerce >/dev/null 2>&1; then
+  log "Installing WooCommerce ${WOO_VERSION}"
+  wp plugin install woocommerce --version="$WOO_VERSION" --activate
+else
+  wp plugin activate woocommerce >/dev/null 2>&1 || true
+fi
+wp language plugin install woocommerce fa_IR >/dev/null 2>&1 || echo "Warning: WooCommerce Persian language pack could not be installed."
+
+log "Activating theme and platform plugins"
+wp theme activate psychology-platform
+wp plugin activate psychology-assessments psychology-reports psychology-couples
+
+log "Configuring WooCommerce for Iranian Toman and test checkout"
+wp option update woocommerce_currency "IRT" >/dev/null
+wp option update woocommerce_currency_pos "right_space" >/dev/null
+wp option update woocommerce_price_num_decimals 0 >/dev/null
+wp option update woocommerce_price_thousand_sep "٬" >/dev/null
+wp option update woocommerce_price_decimal_sep "٫" >/dev/null
+wp option update woocommerce_default_country "IR:THR" >/dev/null
+wp option update woocommerce_store_address "خیابان نمونه، پلاک ۱" >/dev/null
+wp option update woocommerce_store_city "تهران" >/dev/null
+wp option update woocommerce_store_postcode "1234567890" >/dev/null
+wp option update woocommerce_calc_taxes "no" >/dev/null
+wp option update woocommerce_enable_guest_checkout "no" >/dev/null
+wp option update woocommerce_enable_checkout_login_reminder "no" >/dev/null
+wp option update woocommerce_enable_signup_and_login_from_checkout "no" >/dev/null
+wp option update woocommerce_coming_soon "no" >/dev/null
+wp option update woocommerce_store_pages_only "no" >/dev/null
+wp option update woocommerce_allow_tracking "no" >/dev/null
+wp option update woocommerce_cod_settings '{"enabled":"yes","title":"پرداخت در محل (محیط آزمایشی)","description":"پرداخت هنگام تحویل در محیط آزمایشی.","instructions":"این روش پرداخت فقط برای محیط آزمایشی فعال است.","enable_for_methods":[],"enable_for_virtual":"yes"}' --format=json >/dev/null
+
+log "Running demo content seeder"
+wp eval '$s = PSY_Demo_Seeder::run(); echo wp_json_encode( $s ) . PHP_EOL;'
+
+if [ ! -d "$WP_DIR/wp-content/mu-plugins" ]; then
+  mkdir -p "$WP_DIR/wp-content/mu-plugins"
+fi
+cp "$REPO_ROOT/tests/bin/mu-plugins/psy-test-harness.php" "$WP_DIR/wp-content/mu-plugins/psy-test-harness.php"
+
+log "Finalizing rewrites and private upload directory"
+wp eval 'PSY_Secure_Files::prepare_directory();' >/dev/null
+wp rewrite flush --hard >/dev/null 2>&1 || true
+wp cache flush >/dev/null 2>&1 || true
+
+if [ "$(id -u)" = "0" ] && id www-data >/dev/null 2>&1; then
+  chown -R www-data:www-data "$WP_DIR/wp-content/uploads" 2>/dev/null || true
+  chmod -R u+rwX,g+rwX "$WP_DIR/wp-content/uploads" 2>/dev/null || true
+fi
+
+if [ ! -f "$WP_DIR/wp-content/themes/psychology-platform/style.css" ]; then
+  echo "Theme copy failed." >&2
+  exit 1
+fi
+for slug in psychology-assessments psychology-reports psychology-couples; do
+  if [ ! -f "$WP_DIR/wp-content/plugins/$slug/$slug.php" ]; then
+    echo "Plugin copy failed: $slug" >&2
+    exit 1
+  fi
+done
+
+log "WordPress ${WP_VERSION} + WooCommerce ${WOO_VERSION} is ready at ${WP_URL}"

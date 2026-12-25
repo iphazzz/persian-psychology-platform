@@ -1,0 +1,20 @@
+/*
+Theme Name: Aramnegar Psychology Platform
+Theme URI: https://example.invalid/psychology-platform
+Author: Psychology Platform Team
+Author URI: https://example.invalid
+Description: قالب اختصاصی و کامل برای سکوی فارسی روان‌شناسی و روابط؛ راست‌به‌چپ، واکنش‌گرا، سازگار با ووکامرس و بدون وابستگی به صفحه‌سازها.
+Version: 1.0.0
+Requires at least: 6.4
+Tested up to: 6.7
+Requires PHP: 8.1
+Text Domain: psychology-platform
+License: GPL-2.0-or-later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+Tags: rtl-language-support, custom-logo, custom-menu, featured-images, education, e-commerce
+*/
+
+/*
+The visual system lives in assets/css/main.css and is enqueued from functions.php.
+This file intentionally contains only the theme header so it can be read by WordPress.
+*/
