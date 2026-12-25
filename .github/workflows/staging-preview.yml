@@ -150,6 +150,23 @@ jobs:
           cp tests/bin/mu-plugins/psy-staging-preview.php /tmp/wordpress/wp-content/mu-plugins/psy-staging-preview.php
           chmod 644 /tmp/wordpress/wp-content/mu-plugins/psy-staging-preview.php
 
+          php <<'PHP'
+          <?php
+          $file    = '/tmp/wordpress/wp-config.php';
+          $config  = file_get_contents( $file );
+          $marker  = "/* That's all, stop editing!";
+          $snippet = "// Staging preview: Cloudflare quick tunnel terminates HTTPS before Apache.\nif ( isset( \$_SERVER['HTTP_HOST'] ) ) {\n    \$_SERVER['HTTPS'] = 'on';\n}\n\n";
+          if ( false === strpos( $config, 'Staging preview: Cloudflare quick tunnel' ) ) {
+              if ( false !== strpos( $config, $marker ) ) {
+                  $config = str_replace( $marker, $snippet . $marker, $config );
+              } else {
+                  $config = preg_replace( '/\?>\s*$/', '', $config ) . "\n" . $snippet;
+              }
+              file_put_contents( $file, $config );
+          }
+          echo "wp-config HTTPS detection configured\n";
+          PHP
+
           basic_hash="$(openssl passwd -apr1 "${BASIC_PASS}")"
           printf '%s:%s\n' "${BASIC_USER}" "${basic_hash}" > /tmp/psy-staging.htpasswd
           sudo chown www-data:www-data /tmp/psy-staging.htpasswd

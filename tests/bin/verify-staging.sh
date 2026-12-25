@@ -37,7 +37,14 @@ echo "OK unauthenticated requests are blocked with HTTP 401"
 
 # 2. Authenticated home page: Persian RTL shell, staging banner and noindex header.
 code="$(curl --max-time 30 -sS -u "$AUTH" -D "$HEADERS" -o "$BODY" -w '%{http_code}' "${TUNNEL_URL}/" || true)"
-[ "$code" = "200" ] || fail "home page returned HTTP ${code}"
+if [ "$code" != "200" ]; then
+  echo "--- response headers ---" >&2
+  cat "$HEADERS" >&2 || true
+  echo "--- body (first 600 bytes) ---" >&2
+  head -c 600 "$BODY" >&2 || true
+  echo >&2
+  fail "home page returned HTTP ${code}"
+fi
 grep -qi '^x-robots-tag:.*noindex' "$HEADERS" || fail "home page is missing the X-Robots-Tag noindex header"
 grep -q 'lang="fa-IR"' "$BODY" || fail "home page is missing lang=fa-IR"
 grep -q 'dir="rtl"' "$BODY" || fail "home page is missing dir=rtl"
@@ -50,9 +57,12 @@ echo "OK home page renders Persian RTL content with the staging banner and noind
 
 # 3. Public pages render.
 for path in "about/" "contact/" "faq/" "services/" "assessments/" "results-history/" "couples/" "login/" "register/" "lost-password/" "reset-password/" "blog/" "terms/" "privacy/" "store/" "cart/"; do
-  code="$(curl --max-time 30 -sS -u "$AUTH" -o "$BODY" -w '%{http_code}' "${TUNNEL_URL}/${path}" || true)"
+  code="$(curl --max-time 30 -sS -u "$AUTH" -D "$HEADERS" -o "$BODY" -w '%{http_code}' "${TUNNEL_URL}/${path}" || true)"
   echo "PAGE /${path} -> HTTP ${code}"
-  [ "$code" = "200" ] || fail "/${path} returned HTTP ${code}"
+  if [ "$code" != "200" ]; then
+    cat "$HEADERS" >&2 || true
+    fail "/${path} returned HTTP ${code}"
+  fi
   grep -q 'dir="rtl"' "$BODY" || fail "/${path} is missing dir=rtl"
   if grep -q 'Fatal error' "$BODY"; then
     fail "/${path} contains a PHP fatal error"
