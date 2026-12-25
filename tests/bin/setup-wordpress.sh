@@ -115,16 +115,23 @@ fi
 wp language plugin install woocommerce fa_IR >/dev/null 2>&1 || echo "Warning: WooCommerce Persian language pack could not be installed."
 
 log "Activating theme and platform plugins"
-wp theme activate psychology-platform
-active_theme="$(wp option get stylesheet 2>/dev/null || true)"
-if [ "$active_theme" != "psychology-platform" ]; then
-  echo "Theme activation failed: active stylesheet is '${active_theme}'." >&2
-  echo "Themes directory:" >&2
-  ls -la "$WP_DIR/wp-content/themes" >&2 || true
-  echo "Theme files:" >&2
-  find "$REPO_ROOT/theme/psychology-platform" -maxdepth 2 -type f | sort >&2 || true
+if ! activate_output="$(wp theme activate psychology-platform 2>&1)"; then
+  echo "wp theme activate failed: ${activate_output}" >&2
+  echo "Theme list:" >&2
+  wp theme list --fields=name,status,version >&2 || true
   exit 1
 fi
+log "${activate_output}"
+active_theme="$(wp eval 'echo get_stylesheet();' 2>/dev/null | tr -d '\r\n' || true)"
+if [ "$active_theme" != "psychology-platform" ]; then
+  echo "Theme activation failed: active stylesheet is '${active_theme}'." >&2
+  echo "Theme list:" >&2
+  wp theme list --fields=name,status,version >&2 || true
+  echo "Themes directory:" >&2
+  ls -la "$WP_DIR/wp-content/themes" >&2 || true
+  exit 1
+fi
+log "Active theme: ${active_theme}"
 wp plugin activate psychology-assessments psychology-reports psychology-couples
 
 log "Configuring WooCommerce for Iranian Toman and test checkout"
