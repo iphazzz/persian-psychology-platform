@@ -27,6 +27,25 @@ final class PSY_Capabilities {
      */
     public static function init() {
         add_filter( 'map_meta_cap', array( __CLASS__, 'map_privacy_caps' ), 10, 4 );
+        add_filter( 'woocommerce_prevent_admin_access', array( __CLASS__, 'allow_staff_admin_access' ) );
+    }
+
+    /**
+     * Keep platform staff roles able to open wp-admin screens.
+     *
+     * WooCommerce redirects wp-admin users without edit_posts (or shop
+     * capabilities) to the My Account page. Clinicians and privacy officers
+     * need wp-admin for the assessment builder, report previews and privacy
+     * tools, so they are exempted from that lock-down.
+     *
+     * @param bool $prevent Whether WooCommerce should block wp-admin access.
+     * @return bool
+     */
+    public static function allow_staff_admin_access( $prevent ) {
+        if ( current_user_can( 'manage_psy_assessments' ) || current_user_can( 'manage_psy_reports' ) || current_user_can( 'view_psy_answers' ) ) {
+            return false;
+        }
+        return $prevent;
     }
 
     /**
@@ -64,6 +83,9 @@ final class PSY_Capabilities {
             'کارشناس روان‌شناسی (مدیریت محتوا)',
             array(
                 'read'                       => true,
+                // Required for wp-admin access (WordPress menus and WooCommerce's
+                // prevent_admin_access lock-down both check edit_posts).
+                'edit_posts'                 => true,
                 'manage_psy_assessments'     => true,
                 'manage_psy_reports'         => true,
                 'view_psy_sensitive_reports' => true,
@@ -91,6 +113,7 @@ final class PSY_Capabilities {
         );
 
         // Ensure capabilities survive upgrades if a role already exists.
+        self::add_cap_to_role( self::CLINICIAN_ROLE, 'edit_posts' );
         self::add_cap_to_role( self::CLINICIAN_ROLE, 'manage_psy_assessments' );
         self::add_cap_to_role( self::CLINICIAN_ROLE, 'manage_psy_reports' );
         self::add_cap_to_role( self::CLINICIAN_ROLE, 'view_psy_sensitive_reports' );

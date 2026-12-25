@@ -85,6 +85,7 @@ If reports/couples are activated before assessments, they register an admin noti
 | `view_psy_answers` | **No by default** | No | Yes |
 | `view_psy_audit_log` | Not by default | No | Yes |
 | `manage_psy_couples` | Yes | No | No |
+| `edit_posts` (wp-admin access; also exempted from WooCommerce's `woocommerce_prevent_admin_access` lock-down) | Yes | Yes | Yes |
 
 Raw answer viewing happens only on **داده‌ها و حریم خصوصی → نشست‌ها و پاسخ‌ها** or through WordPress privacy export. Each detail view logs `sensitive_answers_viewed`. Clinician report previews log `clinical_report_viewed` / `clinical_couples_report_viewed`. Audit entries store IDs and safe metadata only.
 

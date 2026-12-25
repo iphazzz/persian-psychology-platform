@@ -18,7 +18,7 @@ All admin screens are in Persian. This guide names the menus as they appear in w
 
 Roles installed on activation:
 
-- **کارشناس روان‌شناسی (مدیریت محتوا)** (`psy_clinician`): assessment builder, report settings, sensitive report summaries/previews. No raw answers, no couples settings, no audit log.
+- **کارشناس روان‌شناسی (مدیریت محتوا)** (`psy_clinician`): assessment builder, report settings, sensitive report summaries/previews. No raw answers, no couples settings, no audit log. Has `edit_posts` and is exempt from WooCommerce's admin lock-down so wp-admin screens stay reachable.
 - **مسئول حریم خصوصی و داده‌ها** (`psy_privacy_officer`): raw answer viewer, audit log, export capability, privacy/settings capability. Does not edit assessments.
 - **administrator**: content and settings; **not** raw answers by default. Assign the privacy officer role to a trusted account for raw-answer access.
 
