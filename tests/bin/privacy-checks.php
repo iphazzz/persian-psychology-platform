@@ -126,7 +126,7 @@ try {
     $privacy_export = PSY_Privacy::export( $temp_email );
     $privacy_groups = psy_pc_group_ids( $privacy_export );
     psy_pc_assert( in_array( 'psy-assessments-results', $privacy_groups, true ), 'privacy officer export missing results group' );
-    $privacy_json = wp_json_encode( $privacy_export );
+    $privacy_json = wp_json_encode( $privacy_export, JSON_UNESCAPED_UNICODE );
     psy_pc_assert( false !== strpos( $privacy_json, 'خودآگاهی و مدیریت استرس' ), 'privacy officer export missing assessment content' );
 
     $privacy_erase = PSY_Privacy::erase( $temp_email );
