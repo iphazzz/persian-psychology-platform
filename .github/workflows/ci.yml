@@ -162,6 +162,8 @@ jobs:
           (ss -ltnp 2>/dev/null || true) | grep -E ':8080|apache' || true
           echo "--- apache processes ---"
           pgrep -a apache2 || true
+          echo "--- systemd unit ---"
+          systemctl cat apache2 2>/dev/null | head -n 40 || true
           echo "--- apache-error.log ---"
           sudo tail -n 30 /tmp/apache-error.log 2>/dev/null || true
           echo "--- curl probe ---"
@@ -276,6 +278,8 @@ jobs:
           (ss -ltnp 2>/dev/null || true) | grep -E ':8080|apache' || true
           echo "--- apache processes ---"
           pgrep -a apache2 || true
+          echo "--- systemd unit ---"
+          systemctl cat apache2 2>/dev/null | head -n 40 || true
           echo "--- apache-error.log ---"
           sudo tail -n 30 /tmp/apache-error.log 2>/dev/null || true
           echo "--- curl probe ---"

@@ -77,10 +77,20 @@ sudo a2ensite psy-test >/dev/null
 sudo apache2ctl configtest
 
 # Ubuntu's AppArmor profile for Apache only allows /var/www and /var/log/apache2.
-# The test site lives in /tmp, so unload the profile for this CI-only server
-# (otherwise Apache returns 403 and cannot even write its error log).
+# The test site lives in /tmp, so unload the profile for this CI-only server.
 if [ -f /etc/apparmor.d/usr.sbin.apache2 ] && command -v apparmor_parser >/dev/null 2>&1; then
   sudo apparmor_parser -R /etc/apparmor.d/usr.sbin.apache2 >/dev/null 2>&1 || true
+fi
+
+# The packaged apache2 systemd unit uses PrivateTmp=true, which hides
+# /tmp/wordpress and /tmp/apache-error.log from Apache. Use the host /tmp.
+if command -v systemctl >/dev/null 2>&1; then
+  sudo mkdir -p /etc/systemd/system/apache2.service.d
+  sudo tee /etc/systemd/system/apache2.service.d/psy-test.conf >/dev/null <<'EOF'
+[Service]
+PrivateTmp=false
+EOF
+  sudo systemctl daemon-reload >/dev/null 2>&1 || true
 fi
 
 # Stop any instance started by the package installation (systemd or the init
