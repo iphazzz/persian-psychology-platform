@@ -147,9 +147,9 @@ jobs:
 
       - name: Start PHP web server
         run: |
-          PHP_CLI_SERVER_WORKERS=4 nohup php -S 127.0.0.1:8080 -t /tmp/wordpress "$GITHUB_WORKSPACE/tests/bin/router.php" > /tmp/php-server.log 2>&1 &
-          for i in $(seq 1 30); do
-            if curl --max-time 2 -fsS http://127.0.0.1:8080/ >/dev/null 2>&1; then
+          nohup bash "$GITHUB_WORKSPACE/tests/bin/serve-wordpress.sh" /tmp/wordpress 8080 "$GITHUB_WORKSPACE/tests/bin/router.php" > /dev/null 2>&1 &
+          for i in $(seq 1 60); do
+            if curl --max-time 5 -fsS http://127.0.0.1:8080/ >/dev/null 2>&1; then
               echo "PHP server is responding"
               exit 0
             fi
@@ -248,10 +248,10 @@ jobs:
 
       - name: Start PHP web server
         run: |
-          PHP_CLI_SERVER_WORKERS=4 nohup php -S 127.0.0.1:8080 -t /tmp/wordpress "$GITHUB_WORKSPACE/tests/bin/router.php" > /tmp/php-server.log 2>&1 &
+          nohup bash "$GITHUB_WORKSPACE/tests/bin/serve-wordpress.sh" /tmp/wordpress 8080 "$GITHUB_WORKSPACE/tests/bin/router.php" > /dev/null 2>&1 &
           echo $! > /tmp/php-server.pid
-          for i in $(seq 1 30); do
-            if curl --max-time 2 -fsS http://127.0.0.1:8080/ >/dev/null 2>&1; then
+          for i in $(seq 1 60); do
+            if curl --max-time 5 -fsS http://127.0.0.1:8080/ >/dev/null 2>&1; then
               echo "PHP server is responding"
               exit 0
             fi
@@ -319,6 +319,7 @@ jobs:
             echo "=== php-server.log (tail 15) ==="
             tail -n 15 /tmp/php-server.log 2>/dev/null || true
             echo "=== redirect probe ==="
+            tail -n 20 /tmp/psy-runtime-diag.txt 2>/dev/null || true
             curl --max-time 10 -sS -o /dev/null -D - "http://127.0.0.1:8080/login/?redirect_to=http%3A%2F%2F127.0.0.1%3A8080%2Fwp-admin%2Fadmin.php%3Fpage%3Dpsy-reports%26result%3D1" | tr -d '\r' | grep -Ei '^(HTTP/|location:)' || true
             curl --max-time 10 -sS "http://127.0.0.1:8080/login/?redirect_to=http%3A%2F%2F127.0.0.1%3A8080%2Fwp-admin%2Fadmin.php%3Fpage%3Dpsy-reports%26result%3D1" | grep -o 'name="redirect_to" value="[^"]*"' | head -n 1 || true
             php /tmp/wp-cli.phar --path=/tmp/wordpress --allow-root eval '

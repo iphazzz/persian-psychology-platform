@@ -45,7 +45,7 @@ php "$WP_CLI_PHAR" --path=/tmp/wordpress --allow-root eval-file tests/bin/integr
 WP_DIR=/tmp/wordpress php tests/bin/privacy-checks.php
 
 # 3. Serve the site and run Playwright
-PHP_CLI_SERVER_WORKERS=4 php -S 127.0.0.1:8080 -t /tmp/wordpress tests/bin/router.php &
+bash tests/bin/serve-wordpress.sh /tmp/wordpress 8080 &
 cd tests/e2e
 npm install
 npx playwright install chromium
