@@ -133,7 +133,13 @@ if [ "$active_theme" != "psychology-platform" ]; then
   exit 1
 fi
 log "Active theme: ${active_theme}"
-wp plugin activate psychology-assessments psychology-reports psychology-couples
+plug_out="$(wp plugin activate psychology-assessments psychology-reports psychology-couples 2>&1 || true)"
+log "Plugin activation: ${plug_out}"
+if ! wp plugin is-active psychology-assessments >/dev/null 2>&1; then
+  echo "psychology-assessments is not active after activation." >&2
+  wp plugin list --fields=name,status >&2 || true
+  exit 1
+fi
 
 log "Configuring WooCommerce for Iranian Toman and test checkout"
 wp option update woocommerce_currency "IRT" >/dev/null
@@ -161,6 +167,8 @@ if ! printf '%s' "$seeder_out" | grep -q '"pages"'; then
   echo "Seeder error (first lines):" >&2
   printf '%s\n' "$seeder_out" | head -n 28 >&2
   echo "Active theme now: $(wp eval 'echo get_stylesheet();' 2>&1 | tr -d '\r\n' || true)" >&2
+  echo "Plugin list:" >&2
+  wp plugin list --fields=name,status >&2 || true
   exit 1
 fi
 
