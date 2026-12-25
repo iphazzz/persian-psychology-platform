@@ -104,6 +104,89 @@ jobs:
       - name: Run PHPUnit
         run: vendor/bin/phpunit --configuration phpunit.xml.dist
 
+  diagnose:
+    name: WordPress runtime smoke diagnostics
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: wordpress
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    env:
+      WP_DIR: /tmp/wordpress
+      WP_URL: http://127.0.0.1:8080
+      DB_NAME: wordpress
+      DB_USER: root
+      DB_PASS: root
+      DB_HOST: 127.0.0.1
+      WP_ADMIN_USER: e2eadmin
+      WP_ADMIN_PASS: AdminPass!2026
+      WP_ADMIN_EMAIL: admin@example.test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, intl, openssl, mysqli, pdo_mysql, zip, gd, curl, xml, dom, simplexml, bcmath, exif, fileinfo
+          coverage: none
+
+      - name: Provision WordPress and demo content
+        run: SKIP_TEST_HARNESS=1 bash tests/bin/setup-wordpress.sh
+
+      - name: Start PHP web server
+        run: |
+          PHP_CLI_SERVER_WORKERS=4 nohup php -S 127.0.0.1:8080 -t /tmp/wordpress "$GITHUB_WORKSPACE/tests/bin/router.php" > /tmp/php-server.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl --max-time 2 -fsS http://127.0.0.1:8080/ >/dev/null 2>&1; then
+              echo "PHP server is responding"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "PHP server did not start"
+          cat /tmp/php-server.log || true
+          exit 1
+
+      - name: Inspect theme, templates and rendered pages
+        run: |
+          php /tmp/wp-cli.phar --path=/tmp/wordpress --allow-root eval '
+            echo "active_theme=" . get_stylesheet() . " name=" . wp_get_theme()->get("Name") . "\n";
+            echo "theme_dir=" . get_stylesheet_directory() . " auth_file=" . ( is_file( get_stylesheet_directory() . "/page-templates/template-auth.php" ) ? "yes" : "no" ) . "\n";
+            $map = (array) get_option("psy_core_pages", array());
+            foreach (array("home","about","contact","faq","assessments","couples","dashboard","login","register","lost_password","reset_password") as $k) {
+              $id = (int) ($map[$k] ?? 0);
+              echo $k . " id=" . $id . " status=" . ($id ? get_post_status($id) : "-") . " tpl=" . ($id ? get_post_meta($id, "_wp_page_template", true) : "-") . " perm=" . ($id ? get_permalink($id) : "-") . "\n";
+            }
+            echo "show_on_front=" . get_option("show_on_front") . " page_on_front=" . get_option("page_on_front") . " faqs=" . count(get_posts(array("post_type"=>"psy_faq","post_status"=>"publish","numberposts"=>-1))) . "\n";
+          '
+          for path in "" "about/" "contact/" "faq/" "login/" "register/" "lost-password/" "reset-password/" "assessments/" "couples/" "?s=test" "this-404-xyz/"; do
+            code=$(curl --max-time 20 -sS -o /tmp/probe.html -w '%{http_code}' "http://127.0.0.1:8080/${path}" || echo "000")
+            size=$(wc -c < /tmp/probe.html 2>/dev/null || echo 0)
+            title=$(grep -o '<title>[^<]*' /tmp/probe.html 2>/dev/null | head -n 1 | sed 's/<title>//' || true)
+            h1=$(grep -o '<h1[^>]*>[^<]*' /tmp/probe.html 2>/dev/null | head -n 1 | sed 's/<[^>]*>//g' || true)
+            login_input=$(grep -c 'psy-login-user' /tmp/probe.html 2>/dev/null || true)
+            auth_shell=$(grep -c 'auth-shell' /tmp/probe.html 2>/dev/null || true)
+            details=$(grep -o '<details' /tmp/probe.html 2>/dev/null | wc -l)
+            footer=$(grep -c '<footer' /tmp/probe.html 2>/dev/null || true)
+            echo "PROBE /${path} -> ${code} size=${size} title=${title} h1=${h1} loginInput=${login_input} authShell=${auth_shell} details=${details} footer=${footer}"
+          done
+          echo "=== php-server.log ==="
+          tail -n 30 /tmp/php-server.log || true
+          echo "=== WordPress debug.log ==="
+          tail -n 40 /tmp/wordpress/wp-content/debug.log 2>/dev/null || true
+
   integration:
     name: WordPress + WooCommerce integration and browser E2E
     runs-on: ubuntu-latest
@@ -162,7 +245,7 @@ jobs:
           PHP_CLI_SERVER_WORKERS=4 nohup php -S 127.0.0.1:8080 -t /tmp/wordpress "$GITHUB_WORKSPACE/tests/bin/router.php" > /tmp/php-server.log 2>&1 &
           echo $! > /tmp/php-server.pid
           for i in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:8080/ >/dev/null 2>&1; then
+            if curl --max-time 2 -fsS http://127.0.0.1:8080/ >/dev/null 2>&1; then
               echo "PHP server is responding"
               exit 0
             fi
@@ -184,12 +267,12 @@ jobs:
             echo "show_on_front=" . get_option("show_on_front") . " page_on_front=" . get_option("page_on_front") . " faqs=" . count(get_posts(array("post_type"=>"psy_faq","post_status"=>"publish","numberposts"=>-1))) . "\n";
           ' > /tmp/psy-runtime-diag.txt 2>&1 || true
           for path in "" "about/" "contact/" "faq/" "login/" "register/" "reset-password/" "assessments/" "couples/" "?s=test"; do
-            code=$(curl -sS -o /tmp/psy-probe.html -w '%{http_code}' "http://127.0.0.1:8080/${path}" || echo "000")
-            title=$(grep -o '<title>[^<]*' /tmp/psy-probe.html | head -n 1 | sed 's/<title>//')
-            h1=$(grep -o '<h1[^>]*>[^<]*' /tmp/psy-probe.html | head -n 1 | sed 's/<[^>]*>//g')
+            code=$(curl --max-time 15 -sS -o /tmp/psy-probe.html -w '%{http_code}' "http://127.0.0.1:8080/${path}" || echo "000")
+            title=$(grep -o '<title>[^<]*' /tmp/psy-probe.html | head -n 1 | sed 's/<title>//' || true)
+            h1=$(grep -o '<h1[^>]*>[^<]*' /tmp/psy-probe.html | head -n 1 | sed 's/<[^>]*>//g' || true)
             echo "PROBE /${path} -> ${code} | title=${title} | h1=${h1}" >> /tmp/psy-runtime-diag.txt
           done
-          cat /tmp/psy-runtime-diag.txt
+          echo "Runtime probe completed"
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -219,14 +302,14 @@ jobs:
       - name: Show diagnostics on failure
         if: failure()
         run: |
+          echo "=== WordPress debug.log (tail 25) ==="
+          tail -n 25 /tmp/wordpress/wp-content/debug.log || true
+          echo "=== php-server.log (tail 15) ==="
+          tail -n 15 /tmp/php-server.log || true
+          echo "=== Runtime diagnostics ==="
+          tail -n 30 /tmp/psy-runtime-diag.txt 2>/dev/null || true
           echo "=== E2E failure summary ==="
           cat /tmp/psy-e2e-failures.txt 2>/dev/null || true
-          echo "=== Runtime diagnostics ==="
-          cat /tmp/psy-runtime-diag.txt 2>/dev/null || true
-          echo "=== php-server.log (tail 20) ==="
-          tail -n 20 /tmp/php-server.log || true
-          echo "=== WordPress debug.log (tail 30) ==="
-          tail -n 30 /tmp/wordpress/wp-content/debug.log || true
 
       - name: Upload E2E artifacts
         if: always()
