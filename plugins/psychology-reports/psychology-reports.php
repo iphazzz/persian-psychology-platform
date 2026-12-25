@@ -62,7 +62,7 @@ final class PSY_Reports_Plugin {
         add_action( 'psy_render_result_report', array( 'PSY_Report_Renderer', 'render_for_current_user' ), 10, 2 );
         add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_assets' ) );
         add_filter( 'psy_privacy_export_user', array( $this, 'privacy_export' ), 10, 2 );
-        add_filter( 'psy_privacy_erase_user', array( $this, 'privacy_erase' ), 10, 2 );
+        add_action( 'psy_privacy_erase_user', array( $this, 'privacy_erase' ) );
         add_filter( 'body_class', array( $this, 'body_class' ) );
 
         if ( is_admin() ) {
@@ -135,13 +135,10 @@ final class PSY_Reports_Plugin {
     /**
      * Report data is removed together with results by the assessments eraser.
      *
-     * @param array $data    Export/erase summary.
-     * @param int   $user_id User ID.
-     * @return array
+     * @param int $user_id User ID.
      */
-    public function privacy_erase( $data, $user_id ) {
-        $data['reports_removed'] = true;
-        return $data;
+    public function privacy_erase( $user_id ) {
+        unset( $user_id );
     }
 
     /**

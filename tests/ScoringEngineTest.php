@@ -95,7 +95,7 @@ class PSY_Scoring_Engine_Test extends WP_UnitTestCase {
      * Total-score basis uses raw score for band matching.
      */
     public function test_total_score_basis() {
-        $options    = array( (object) array( 'id' => 1, 'score' => 2 ), (object) array( 'id' => 2, 'score' => 4 ) );
+        $options    = array( (object) array( 'id' => 1, 'score' => 2 ), (object) array( 'id' => 2, 'score' => 6 ) );
         $definition = array(
             'settings'  => array(
                 'scoring' => array( 'band_basis' => 'total' ),
@@ -110,6 +110,7 @@ class PSY_Scoring_Engine_Test extends WP_UnitTestCase {
         );
 
         $result = PSY_Scoring_Engine::score( $definition, array( 1 => array( 'option_id' => 2 ) ) );
+        $this->assertSame( 6.0, $result['total_score'] );
         $this->assertSame( 'high', $result['band_key'] );
         $this->assertSame( 'total', $result['band_basis'] );
     }
