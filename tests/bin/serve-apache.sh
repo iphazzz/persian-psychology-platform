@@ -82,17 +82,6 @@ if [ -f /etc/apparmor.d/usr.sbin.apache2 ] && command -v apparmor_parser >/dev/n
   sudo apparmor_parser -R /etc/apparmor.d/usr.sbin.apache2 >/dev/null 2>&1 || true
 fi
 
-# The packaged apache2 systemd unit uses PrivateTmp=true, which hides
-# /tmp/wordpress and /tmp/apache-error.log from Apache. Use the host /tmp.
-if command -v systemctl >/dev/null 2>&1; then
-  sudo mkdir -p /etc/systemd/system/apache2.service.d
-  sudo tee /etc/systemd/system/apache2.service.d/psy-test.conf >/dev/null <<'EOF'
-[Service]
-PrivateTmp=false
-EOF
-  sudo systemctl daemon-reload >/dev/null 2>&1 || true
-fi
-
 # Stop any instance started by the package installation (systemd or the init
 # script) so the new configuration is loaded.
 sudo apache2ctl stop >/tmp/apache-stop.log 2>&1 || true
@@ -106,8 +95,12 @@ if pgrep -x apache2 >/dev/null 2>&1; then
   sleep 1
 fi
 
-# Start Apache. Redirect stdio so it does not hold the CI step's output pipe.
-sudo apache2ctl start </dev/null >/tmp/apache-start.log 2>&1 || true
+# Start Apache directly instead of through the packaged systemd unit: its
+# sandbox (PrivateTmp, ProtectSystem, MemoryDenyWriteExecute) hides /tmp and
+# restricts the writable+executable memory PHP needs.
+sudo mkdir -p /var/run/apache2 /var/lock/apache2 /var/log/apache2
+sudo chown www-data:www-data /var/run/apache2 /var/lock/apache2 2>/dev/null || true
+sudo bash -c 'set -a; . /etc/apache2/envvars; exec /usr/sbin/apache2 -k start' </dev/null >/tmp/apache-start.log 2>&1 || true
 sleep 1
 if ! pgrep -x apache2 >/dev/null 2>&1; then
   echo "Apache failed to start." >&2
