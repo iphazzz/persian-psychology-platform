@@ -75,6 +75,7 @@ EOF
 sudo a2ensite psy-test >/dev/null
 
 sudo apache2ctl configtest
-sudo service apache2 stop >/dev/null 2>&1 || true
-sudo service apache2 start
+# Redirect stdio so the Apache daemon does not hold the CI step's output pipe open.
+sudo apache2ctl stop >/dev/null 2>&1 || true
+sudo apache2ctl start </dev/null >/dev/null 2>&1
 echo "Apache is serving ${DOCROOT} on port ${PORT} with PHP ${PHP_VERSION}."
