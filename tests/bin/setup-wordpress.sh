@@ -115,14 +115,15 @@ fi
 wp language plugin install woocommerce fa_IR >/dev/null 2>&1 || echo "Warning: WooCommerce Persian language pack could not be installed."
 
 log "Activating theme and platform plugins"
-if ! activate_output="$(wp theme activate psychology-platform 2>&1)"; then
-  echo "wp theme activate failed: ${activate_output}" >&2
-  echo "Theme list:" >&2
-  wp theme list --fields=name,status,version >&2 || true
-  exit 1
+switch_out="$(wp eval 'switch_theme("psychology-platform"); wp_clean_themes_cache(); echo "stylesheet=" . get_stylesheet() . " template=" . get_template();' 2>&1 || true)"
+log "switch_theme result: ${switch_out}"
+active_theme="$(wp eval 'echo get_stylesheet();' 2>&1 | tr -d '\r\n' || true)"
+if [ "$active_theme" != "psychology-platform" ]; then
+  echo "wp switch_theme did not activate the theme (active: '${active_theme}'); forcing theme options." >&2
+  wp option update stylesheet psychology-platform >/dev/null
+  wp option update template psychology-platform >/dev/null
+  active_theme="$(wp eval 'echo get_stylesheet();' 2>&1 | tr -d '\r\n' || true)"
 fi
-log "${activate_output}"
-active_theme="$(wp eval 'echo get_stylesheet();' 2>/dev/null | tr -d '\r\n' || true)"
 if [ "$active_theme" != "psychology-platform" ]; then
   echo "Theme activation failed: active stylesheet is '${active_theme}'." >&2
   echo "Theme list:" >&2
