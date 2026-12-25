@@ -43,6 +43,8 @@ require_once PSY_ASSESSMENTS_DIR . 'includes/class-psy-frontend.php';
 require_once PSY_ASSESSMENTS_DIR . 'includes/class-psy-rest-controller.php';
 require_once PSY_ASSESSMENTS_DIR . 'includes/class-psy-demo-seeder.php';
 
+PSY_Capabilities::init();
+
 if ( is_admin() ) {
     require_once PSY_ASSESSMENTS_DIR . 'includes/class-psy-admin-builder.php';
     require_once PSY_ASSESSMENTS_DIR . 'includes/class-psy-admin.php';

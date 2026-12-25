@@ -121,6 +121,7 @@ try {
     psy_pc_assert( current_user_can( 'export_psy_data' ), 'privacy officer missing export_psy_data' );
     psy_pc_assert( current_user_can( 'manage_psy_privacy' ), 'privacy officer missing manage_psy_privacy' );
     psy_pc_assert( current_user_can( 'export_others_personal_data' ) && current_user_can( 'erase_others_personal_data' ), 'privacy officer missing WordPress privacy tools caps' );
+    psy_pc_assert( current_user_can( 'manage_privacy_options' ), 'privacy officer missing WordPress privacy options cap mapping' );
 
     $privacy_export = PSY_Privacy::export( $temp_email );
     $privacy_groups = psy_pc_group_ids( $privacy_export );

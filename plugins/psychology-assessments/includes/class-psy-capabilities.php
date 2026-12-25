@@ -18,6 +18,39 @@ final class PSY_Capabilities {
     const PRIVACY_ROLE   = 'psy_privacy_officer';
 
     /**
+     * Register capability filters.
+     *
+     * WordPress maps export_others_personal_data, erase_others_personal_data
+     * and manage_privacy_options to manage_options. The privacy officer role
+     * intentionally does not hold manage_options, so map those three checks to
+     * its manage_psy_privacy capability instead.
+     */
+    public static function init() {
+        add_filter( 'map_meta_cap', array( __CLASS__, 'map_privacy_caps' ), 10, 4 );
+    }
+
+    /**
+     * Allow the privacy officer role to use WordPress privacy tools.
+     *
+     * @param string[] $caps    Required primitive capabilities.
+     * @param string   $cap     Capability being checked.
+     * @param int      $user_id User ID.
+     * @param array    $args    Extra arguments.
+     * @return string[]
+     */
+    public static function map_privacy_caps( $caps, $cap, $user_id, $args ) {
+        unset( $args );
+        $privacy_caps = array( 'export_others_personal_data', 'erase_others_personal_data', 'manage_privacy_options' );
+        if ( ! in_array( $cap, $privacy_caps, true ) ) {
+            return $caps;
+        }
+        if ( user_can( (int) $user_id, 'manage_psy_privacy' ) ) {
+            return array( 'manage_psy_privacy' );
+        }
+        return $caps;
+    }
+
+    /**
      * Register roles and baseline capabilities.
      */
     public static function install() {
